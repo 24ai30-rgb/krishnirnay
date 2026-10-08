@@ -16,9 +16,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Real, persisted [ProfileRepository] — replaces the old
- * `MockProfileRepositoryImpl` fixture. Seeds with the exact same demo values
- * that fixture used (so nothing regresses for a farmer who hasn't touched
- * Farm Setup yet), then persists every [updateProfile] call to
+ * `MockProfileRepositoryImpl` fixture. Starts empty (never a demo
+ * farmer's data — see [defaultProfile]), then persists every [updateProfile] call to
  * [FarmerProfileStore] (DataStore/JSON) so it survives restarts with zero
  * network — this is real farmer-entered data, not a "Mock Mode" concept, so
  * it applies regardless of the app's Mock/Live sensor toggle. Also pushes
@@ -59,21 +58,20 @@ class FarmerProfileRepositoryImpl @Inject constructor(
 
     private companion object {
 
+        /**
+         * Deliberately empty: a farmer who hasn't entered anything yet must never see
+         * somebody else's data. This used to seed a demo farmer ("Sanjay Patil,
+         * Kolhapur, 2 acres"), which leaked into Onboarding and the dashboard for any
+         * new user who logged in without a cloud profile. [RegisterViewModel] seeds the
+         * same blank profile for the same reason; Onboarding (mandatory until finished)
+         * fills in the real values.
+         */
         fun defaultProfile() = FarmerProfile(
-            name = "Sanjay Patil",
-            phone = "+91 98765 43210",
-            location = "Kolhapur, Maharashtra",
-            farmSizeAcres = 2f,
-            crops = listOf("Soybean", "Wheat", "Maize", "Cotton"),
-            soilType = "Black Soil",
-            seedlingStage = "Germination",
-            // Must agree with `location` above: live weather/market read the
-            // structured farmLocation, not the legacy display string, and
-            // LiveWeatherRepositoryImpl skips fetching entirely when
-            // FarmLocation.isUsable() is false. Leaving this blank while
-            // `location` claimed a real place meant live weather never even
-            // attempted a request until the farmer opened Farm Setup.
-            farmLocation = FarmLocation(state = "Maharashtra", district = "Kolhapur"),
+            name = "",
+            phone = "",
+            location = "",
+            farmSizeAcres = 0f,
+            crops = emptyList(),
         )
     }
 }
