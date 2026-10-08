@@ -21,6 +21,8 @@ from app.services.local_llm_service import (
     stream_generate,
 )
 
+from app.services.small_talk import small_talk_reply
+
 router = APIRouter(prefix="/v1/local-llm", tags=["local-llm"], dependencies=[Depends(verify_api_key)])
 
 # Where the developer places the real on-device model file after obtaining
@@ -224,6 +226,13 @@ async def chat(request: LocalLlmChatRequest) -> LocalLlmChatResponse:
     settings = get_settings()
     language = _normalize_language(request.context.language)
     model = resolve_model_for_language(settings, language)
+    # Pure greetings / thanks / "my name is X" don't need (and are made worse by) the model.
+    small_talk = small_talk_reply(request.message, language)
+    if small_talk is not None:
+        return LocalLlmChatResponse(
+            success=True, language=language, answer=small_talk, source="small_talk",
+            model=model, error=None, elapsed_ms=0,
+        )
     prompt = _build_prompt(request, language)
     try:
         result = await generate(prompt, model=model, system=_SYSTEM_PROMPTS[language], language=language)
@@ -269,9 +278,20 @@ async def chat_stream(request: LocalLlmChatRequest) -> StreamingResponse:
     settings = get_settings()
     language = _normalize_language(request.context.language)
     model = resolve_model_for_language(settings, language)
+    small_talk = small_talk_reply(request.message, language)
     prompt = _build_prompt(request, language)
 
     async def event_stream():
+        if small_talk is not None:
+            yield json.dumps({"delta": small_talk}, ensure_ascii=False) + "\n"
+            yield json.dumps(
+                {
+                    "done": True, "success": True, "answer": small_talk, "error": None,
+                    "model": model, "language": language, "elapsed_ms": 0,
+                },
+                ensure_ascii=False,
+            ) + "\n"
+            return
         started = time.monotonic()
         accumulated = ""
         try:

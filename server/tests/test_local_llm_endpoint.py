@@ -231,7 +231,7 @@ def test_chat_normalizes_a_genuinely_unrecognised_language_code_to_english():
     with patch("app.routers.local_llm.generate", new=mock_generate):
         response = client.post(
             "/v1/local-llm/chat",
-            json={"message": "hi", "context": {"language": "zz"}},
+            json={"message": "what should I do today?", "context": {"language": "zz"}},
             headers=_headers(),
         )
     assert response.json()["language"] == "en"
@@ -343,7 +343,7 @@ def test_chat_stream_connection_failure_yields_one_honest_final_event_no_partial
     with patch("app.routers.local_llm.stream_generate", new=_fake_stream_error("connection refused")):
         response = client.post(
             "/v1/local-llm/chat/stream",
-            json={"message": "hi", "context": {"language": "en"}},
+            json={"message": "what should I do today?", "context": {"language": "en"}},
             headers=_headers(),
         )
     events = _read_ndjson_events(response)
