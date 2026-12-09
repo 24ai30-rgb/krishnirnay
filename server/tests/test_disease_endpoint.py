@@ -68,3 +68,27 @@ def test_same_image_returns_same_result():
     first = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files)
     second = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files)
     assert first.json()["prediction"] == second.json()["prediction"]
+
+
+def test_a_soybean_farmers_photo_goes_to_the_soybean_model():
+    files = {"image": ("leaf.jpg", _leaf_jpeg(), "image/jpeg")}
+    body = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files, data={"crop": "Soybean"}).json()
+
+    assert body["model_version"] == "soybean-disease-v1"
+    assert body["crop"] == "Soybean"
+    assert all(p["class"].startswith("Soybean_") for p in body["top_predictions"])
+
+
+def test_common_soybean_spellings_also_reach_the_soybean_model():
+    files = {"image": ("leaf.jpg", _leaf_jpeg(), "image/jpeg")}
+    for crop in ("soyabean", "Soya Bean", "सोयाबीन"):
+        body = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files, data={"crop": crop}).json()
+        assert body["model_version"] == "soybean-disease-v1", crop
+
+
+def test_other_or_missing_crops_keep_the_original_23_class_model():
+    files = {"image": ("leaf.jpg", _leaf_jpeg(), "image/jpeg")}
+    for data in ({}, {"crop": "Tomato"}, {"crop": "Wheat"}):
+        body = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files, data=data).json()
+        assert body["model_version"] == "disease-v1"
+        assert not body["crop"] == "Soybean"

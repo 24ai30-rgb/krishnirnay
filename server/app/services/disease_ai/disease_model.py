@@ -70,6 +70,36 @@ print("[OK] Disease model loaded successfully.")
 
 
 # ============================================================
+# CROP-SPECIFIC MODELS
+# ============================================================
+# The 23-class model has never seen these crops, so a photo of them would always
+# get a wrong apple/tomato/... answer. Each crop model reuses the 23-class
+# model's frozen leaf backbone with its own head — see
+# training/train_soybean_disease.py and soybean_disease_model.json (test accuracy).
+
+SOYBEAN_MODEL_PATH = BASE_DIR / "soybean_disease_model.tflite"
+SOYBEAN_CLASS_NAMES = [
+    "Soybean_bacterial_blight",
+    "Soybean_frogeye_leaf_spot",
+    "Soybean_healthy",
+    "Soybean_rust",
+]
+
+_soybean_interpreter = Interpreter(model_path=str(SOYBEAN_MODEL_PATH))
+_soybean_interpreter.allocate_tensors()
+
+print("[OK] Soybean disease model loaded successfully.")
+
+
+def _model_for(crop: str | None):
+    """(interpreter, class names, model version) to use for a photo of `crop`."""
+    # Crop is free text from onboarding: accept the spellings farmers actually type.
+    if (crop or "").lower().replace(" ", "") in {"soybean", "soyabean", "soya", "सोयाबीन"}:
+        return _soybean_interpreter, SOYBEAN_CLASS_NAMES, "soybean-disease-v1"
+    return _interpreter, CLASS_NAMES, "disease-v1"
+
+
+# ============================================================
 # IMAGE PREPROCESSING
 # ============================================================
 
@@ -100,13 +130,14 @@ def preprocess_image(image_path: str):
 # DISEASE PREDICTION
 # ============================================================
 
-def predict_disease(image_path: str):
+def predict_disease(image_path: str, crop: str | None = None):
 
     image = preprocess_image(image_path)
 
-    _interpreter.set_tensor(_input_details["index"], image)
-    _interpreter.invoke()
-    probabilities = _interpreter.get_tensor(_output_details["index"])[0]
+    interpreter, class_names, model_version = _model_for(crop)
+    interpreter.set_tensor(interpreter.get_input_details()[0]["index"], image)
+    interpreter.invoke()
+    probabilities = interpreter.get_tensor(interpreter.get_output_details()[0]["index"])[0]
 
     predicted_index = int(
         np.argmax(probabilities)
@@ -116,7 +147,7 @@ def predict_disease(image_path: str):
         probabilities[predicted_index] * 100
     )
 
-    predicted_class = CLASS_NAMES[
+    predicted_class = class_names[
         predicted_index
     ]
 
@@ -155,7 +186,7 @@ def predict_disease(image_path: str):
     for index in top_indices:
         top_predictions.append(
             {
-                "class": CLASS_NAMES[index],
+                "class": class_names[index],
                 "confidence": round(
                     float(
                         probabilities[index] * 100
@@ -178,4 +209,5 @@ def predict_disease(image_path: str):
         ),
         "status": status,
         "top_predictions": top_predictions,
+        "model_version": model_version,
     }

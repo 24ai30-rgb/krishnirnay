@@ -4,6 +4,7 @@ import android.util.Log
 import com.krishinirnay.core.data.model.DiseaseResult
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.CropHealthRepository
+import com.krishinirnay.core.data.repository.ProfileRepository
 import com.krishinirnay.core.network.DiseaseApiService
 import com.krishinirnay.core.network.dto.DiseaseResponseDto
 import java.io.IOException
@@ -29,6 +30,7 @@ class CropHealthScanException(message: String, val technicalDetail: String? = nu
 @Singleton
 class CropHealthRepositoryImpl @Inject constructor(
     private val diseaseApiService: DiseaseApiService,
+    private val profileRepository: ProfileRepository,
 ) : CropHealthRepository {
 
     override suspend fun scanImage(
@@ -82,7 +84,10 @@ class CropHealthRepositoryImpl @Inject constructor(
         val response: Response<DiseaseResponseDto>
 
         try {
-            response = diseaseApiService.predictDisease(part)
+            val crop = profileRepository.profile.value.primaryCrop
+                ?.takeIf { it.isNotBlank() }
+                ?.toRequestBody("text/plain".toMediaType())
+            response = diseaseApiService.predictDisease(part, crop)
         } catch (error: IOException) {
 
             Log.e(

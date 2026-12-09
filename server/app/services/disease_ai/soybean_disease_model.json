@@ -1,0 +1,18 @@
+{
+  "classes": [
+    "Soybean_bacterial_blight",
+    "Soybean_frogeye_leaf_spot",
+    "Soybean_healthy",
+    "Soybean_rust"
+  ],
+  "dataset": "https://huggingface.co/datasets/anandvermagmailcom/soybean-leaf-diseases",
+  "test_images": 272,
+  "test_accuracy": 0.9449,
+  "test_accuracy_per_class": {
+    "Soybean_bacterial_blight": 0.9265,
+    "Soybean_frogeye_leaf_spot": 0.9559,
+    "Soybean_healthy": 0.9853,
+    "Soybean_rust": 0.9118
+  },
+  "tflite_vs_keras_max_abs_diff": 7.659196853637695e-06
+}
