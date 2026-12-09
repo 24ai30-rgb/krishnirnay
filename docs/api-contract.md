@@ -19,25 +19,27 @@ No auth required.
 ```
 
 ### `POST /v1/predict/disease`
-`multipart/form-data`, field name `image`. Server rejects anything above **5MB** with `413`. Client (`CropHealthViewModel`) downscales to ~1024px long edge / JPEG quality ~80 before upload — see architecture notes on the rural-bandwidth loophole.
+`multipart/form-data`, field name `image`, plus an optional text field `crop` (the farmer's primary crop). Server rejects anything above **5MB** with `413`. Client (`CropHealthViewModel`) downscales to ~1024px long edge / JPEG quality ~80 before upload — see architecture notes on the rural-bandwidth loophole.
+
+`crop` picks the model: `Soybean` (also `soyabean`, `soya`, `सोयाबीन`, any case/spacing) goes to the 4-class soybean model (`soybean-disease-v1`); anything else, or no `crop`, goes to the 23-class model (`disease-v1`).
 
 Success — `200`:
 ```json
 {
-  "label": "tomato_early_blight",
-  "display_name": "Tomato — Early Blight",
-  "confidence": 0.82,
-  "top_k": [
-    { "label": "tomato_early_blight", "confidence": 0.82 },
-    { "label": "tomato_late_blight", "confidence": 0.11 },
-    { "label": "tomato_healthy", "confidence": 0.04 }
+  "crop": "Soybean",
+  "prediction": "rust",
+  "confidence": 99.93,
+  "status": "DISEASE DETECTED",
+  "top_predictions": [
+    { "class": "Soybean_rust", "confidence": 99.93 },
+    { "class": "Soybean_bacterial_blight", "confidence": 0.06 },
+    { "class": "Soybean_frogeye_leaf_spot", "confidence": 0.01 }
   ],
-  "risk_level": "MEDIUM",
-  "model_version": "disease-v1"
+  "model_version": "soybean-disease-v1"
 }
 ```
 
-`risk_level` is always one of `LOW | MEDIUM | HIGH` — the server maps all 23 disease classes to a risk level via a static lookup table, so the app never needs to know the class taxonomy, only this field (consistent with every other risk badge in the app).
+`confidence` is a percentage (0–100). `status` is `HEALTHY` or `DISEASE DETECTED`.
 
 Failure — `4xx`:
 ```json
