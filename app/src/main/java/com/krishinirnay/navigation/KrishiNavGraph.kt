@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -23,6 +25,9 @@ import androidx.navigation.compose.rememberNavController
 import com.krishinirnay.feature.advisory.CropAdvisoryScreen
 import com.krishinirnay.feature.alerts.AlertsScreen
 import com.krishinirnay.feature.analytics.AnalyticsScreen
+import com.krishinirnay.feature.audit.AuditDetailScreen
+import com.krishinirnay.feature.audit.AuditHistoryScreen
+import com.krishinirnay.feature.ivr.IvrDemoScreen
 import com.krishinirnay.feature.auth.login.LoginScreen
 import com.krishinirnay.feature.auth.register.RegisterScreen
 import com.krishinirnay.feature.auth.welcome.WelcomeScreen
@@ -32,6 +37,7 @@ import com.krishinirnay.feature.crophealth.CropHealthScreen
 import com.krishinirnay.feature.dashboard.DashboardScreen
 import com.krishinirnay.feature.farmsetup.FarmSetupScreen
 import com.krishinirnay.feature.insights.AiInsightsScreen
+import com.krishinirnay.feature.irrigation.IrrigationScreen
 import com.krishinirnay.feature.monitoring.LiveMonitoringScreen
 import com.krishinirnay.feature.offline.OfflineModeScreen
 import com.krishinirnay.feature.pest.PestDetectionScreen
@@ -202,6 +208,23 @@ private fun KrishiNavGraphContent(
                         Destination.Settings.route,
                     )
                 },
+                onNavigateToAnalytics = {
+                    outerNavController.navigate(
+                        Destination.Analytics.route,
+                    )
+                },
+            )
+        }
+
+        // =========================================================
+        // IRRIGATION PUMP (ESP32 relay control)
+        // =========================================================
+
+        composable(Destination.Irrigation.route) {
+            IrrigationScreen(
+                onBack = {
+                    outerNavController.popBackStack()
+                },
             )
         }
 
@@ -271,6 +294,10 @@ private fun KrishiNavGraphContent(
         // SCHEMES
         // =========================================================
 
+        composable(Destination.IvrDemo.route) {
+            IvrDemoScreen(onBack = { outerNavController.popBackStack() })
+        }
+
         composable(Destination.Schemes.route) {
             SchemesScreen(
                 onBack = {
@@ -317,6 +344,29 @@ private fun KrishiNavGraphContent(
                 onBack = {
                     outerNavController.popBackStack()
                 },
+                onOpenAuditEntry = { outerNavController.navigate(Destination.AuditDetail.routeFor(it)) },
+                onOpenAuditHistory = { outerNavController.navigate(Destination.AuditHistory.route) },
+            )
+        }
+
+        // =========================================================
+        // AUDIT TRAIL
+        // =========================================================
+
+        composable(Destination.AuditHistory.route) {
+            AuditHistoryScreen(
+                onBack = { outerNavController.popBackStack() },
+                onOpenEntry = { outerNavController.navigate(Destination.AuditDetail.routeFor(it)) },
+            )
+        }
+
+        composable(
+            route = Destination.AuditDetail.route,
+            arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
+        ) {
+            AuditDetailScreen(
+                onBack = { outerNavController.popBackStack() },
+                onOpenEntry = { outerNavController.navigate(Destination.AuditDetail.routeFor(it)) },
             )
         }
 
@@ -528,6 +578,12 @@ private fun MainScaffold(
                             Destination.Schemes.route,
                         )
                     },
+                    onNavigateToIvrDemo = {
+                        outerNavController.navigate(Destination.IvrDemo.route)
+                    },
+                    onNavigateToIrrigation = {
+                        outerNavController.navigate(Destination.Irrigation.route)
+                    },
 
                     // =================================================
                     // DISEASE DETECTION / CROP HEALTH
@@ -638,6 +694,12 @@ private fun MainScaffold(
                     onNavigateToDocuments = {
                         outerNavController.navigate(
                             Destination.MyDocuments.route,
+                        )
+                    },
+
+                    onNavigateToAuditHistory = {
+                        outerNavController.navigate(
+                            Destination.AuditHistory.route,
                         )
                     },
 

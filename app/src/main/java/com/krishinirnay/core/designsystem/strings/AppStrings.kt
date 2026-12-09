@@ -569,7 +569,7 @@ val EnglishStrings = AppStrings().apply {
     chatbotFallbackHelp = "I can help with soil moisture, weather, irrigation advice, and government schemes — tap a suggestion below or ask me about one of those!"
 
     settingsDataSource = "Data source"
-    settingsDataSourceDescription = "Mock Mode is the default — fully offline, evolving demo data. Switch to Live Mode once a real ESP32 device and Firebase project are connected."
+    settingsDataSourceDescription = "Live Mode (the default) shows real readings from your ESP32 field device through the KrishiNirnay server. Mock Mode shows simulated demo data, always labelled MOCK."
     settingsLanguage = "Language"
     dashboardListen = "Listen"
     dashboardMarkDone = "Mark done"
@@ -969,7 +969,7 @@ val HindiStrings = AppStrings().apply {
     chatbotFallbackHelp = "मैं मिट्टी की नमी, मौसम, सिंचाई सलाह और सरकारी योजनाओं में मदद कर सकता हूं — नीचे दिए सुझाव पर टैप करें या इनमें से किसी के बारे में पूछें!"
 
     settingsDataSource = "डेटा स्रोत"
-    settingsDataSourceDescription = "मॉक मोड डिफ़ॉल्ट है — पूरी तरह ऑफ़लाइन, बदलता डेमो डेटा। असली ESP32 डिवाइस और Firebase प्रोजेक्ट जुड़ने पर लाइव मोड पर स्विच करें।"
+    settingsDataSourceDescription = "लाइव मोड (डिफ़ॉल्ट) आपके ESP32 फ़ील्ड डिवाइस की असली रीडिंग KrishiNirnay सर्वर के ज़रिए दिखाता है। मॉक मोड सिमुलेटेड डेमो डेटा दिखाता है, जिस पर हमेशा MOCK लिखा होता है।"
     settingsLanguage = "भाषा"
     dashboardListen = "सुनें"
     dashboardMarkDone = "हो गया"
@@ -1369,7 +1369,7 @@ val MarathiStrings = AppStrings().apply {
     chatbotFallbackHelp = "मी जमिनीतील ओलावा, हवामान, सिंचन सल्ला आणि सरकारी योजनांमध्ये मदत करू शकतो — खालील सूचनेवर टॅप करा किंवा त्यांपैकी एकाबद्दल विचारा!"
 
     settingsDataSource = "डेटा स्रोत"
-    settingsDataSourceDescription = "मॉक मोड डीफॉल्ट आहे — पूर्णपणे ऑफलाइन, बदलणारा डेमो डेटा. खरे ESP32 डिव्हाइस आणि Firebase प्रकल्प जोडल्यावर लाइव्ह मोडवर स्विच करा."
+    settingsDataSourceDescription = "लाइव्ह मोड (डीफॉल्ट) तुमच्या ESP32 शेत उपकरणाचे खरे रीडिंग KrishiNirnay सर्व्हरद्वारे दाखवतो. मॉक मोड सिम्युलेटेड डेमो डेटा दाखवतो, ज्यावर नेहमी MOCK लिहिलेले असते."
     settingsLanguage = "भाषा"
     dashboardListen = "ऐका"
     dashboardMarkDone = "झाले"

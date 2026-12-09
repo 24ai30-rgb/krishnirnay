@@ -37,4 +37,13 @@ data class DecisionOutput(
     val expectedBenefit: BenefitOutcome = BenefitOutcome.Unknown,
     val fertilizerRecommendation: FertilizerRecommendation? = null,
     val marketInsight: MarketInsight? = null,
+    /**
+     * Stable identifiers of the rules that produced this decision (e.g. "WATER_STRESS_HIGH",
+     * "DISEASE_ESCALATED_HUMID_RAIN") — emitted by the engine itself so the Audit Trail never
+     * has to infer them afterwards from the final recommendation.
+     */
+    val triggeredRules: List<String> = emptyList(),
+    /** `"<region>/<crop>"` of the [com.krishinirnay.core.decision.region.RegionCropRuleSet] used. */
+    val ruleSetLabel: String = "",
+    val engineVersion: String = "",
 )

@@ -49,7 +49,7 @@ fun OfflineModeScreen(
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { DrillDownTopBar(title = "Offline Mode", onBack = onBack) },
+        topBar = { DrillDownTopBar(title = "Field Device", onBack = onBack) },
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
             HeroCard(modifier = Modifier.enterStagger(0)) {
@@ -69,13 +69,22 @@ fun OfflineModeScreen(
                     }
                     Spacer(Modifier.size(12.dp))
                     Text(
-                        text = if (uiState.isOnline) "You're Online" else "You're Offline",
+                        // This status is the ESP32's reading stream, not the phone's internet.
+                        text = when {
+                            uiState.isOnline -> "Field device connected"
+                            uiState.lastSyncedAt == null -> "Field device not connected"
+                            else -> "Field device offline"
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         color = Color.White,
                     )
                     Spacer(Modifier.size(6.dp))
                     Text(
-                        text = "Showing your last synced field data below",
+                        text = when {
+                            uiState.isOnline -> "Live readings are coming in from your field"
+                            uiState.lastSyncedAt == null -> "No readings received yet. Check the ESP32's power and Wi-Fi."
+                            else -> "Showing the last reading it sent"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.88f),
                         textAlign = TextAlign.Center,
@@ -114,7 +123,7 @@ fun OfflineModeScreen(
                     modifier = Modifier.size(17.dp),
                 )
                 Text(
-                    text = "Your Decision Engine still works fully offline. Only AI chat and disease scanning need internet.",
+                    text = "Disease scan, pest scan, AI chat, weather and market don't need the field device, so they keep working.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

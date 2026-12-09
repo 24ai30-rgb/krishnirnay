@@ -38,5 +38,6 @@ enum class DataSourceStatus {
 fun SyncStatus.toDataSourceStatus(): DataSourceStatus = when {
     source == AppMode.MOCK -> DataSourceStatus.MOCK
     isOnline -> DataSourceStatus.LIVE
+    lastSyncedAt == null -> DataSourceStatus.NO_DATA // offline and never had a real reading
     else -> DataSourceStatus.CACHED
 }

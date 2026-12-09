@@ -32,8 +32,8 @@ class NarrativeEngineTest {
             engine.tick(now)
             val reading = engine.sensorReading.value
             assertTrue(reading.soilMoisturePct in 5f..95f)
-            assertTrue(reading.temperatureC in 15f..42f)
-            assertTrue(reading.humidityPct in 20f..90f)
+            assertTrue(reading.temperatureC!! in 15f..42f)
+            assertTrue(reading.humidityPct!! in 20f..90f)
         }
     }
 
@@ -107,21 +107,21 @@ class NarrativeEngineTest {
     fun `HIGH_TEMPERATURE scenario crosses the real HIGH heat-risk threshold`() {
         val engine = NarrativeEngine(dispatcherProvider = fakeDispatcherProvider, seed = 1L)
         engine.applyScenario(SensorScenario.HIGH_TEMPERATURE)
-        assertTrue(engine.sensorReading.value.temperatureC >= DecisionRules.TEMPERATURE_HIGH_RISK_AT_OR_ABOVE_C)
+        assertTrue(engine.sensorReading.value.temperatureC!! >= DecisionRules.TEMPERATURE_HIGH_RISK_AT_OR_ABOVE_C)
     }
 
     @Test
     fun `LOW_TEMPERATURE scenario stays well below any heat-risk threshold`() {
         val engine = NarrativeEngine(dispatcherProvider = fakeDispatcherProvider, seed = 1L)
         engine.applyScenario(SensorScenario.LOW_TEMPERATURE)
-        assertTrue(engine.sensorReading.value.temperatureC < DecisionRules.TEMPERATURE_MEDIUM_RISK_AT_OR_ABOVE_C)
+        assertTrue(engine.sensorReading.value.temperatureC!! < DecisionRules.TEMPERATURE_MEDIUM_RISK_AT_OR_ABOVE_C)
     }
 
     @Test
     fun `HIGH_HUMIDITY scenario crosses the real disease-escalation humidity threshold`() {
         val engine = NarrativeEngine(dispatcherProvider = fakeDispatcherProvider, seed = 1L)
         engine.applyScenario(SensorScenario.HIGH_HUMIDITY)
-        assertTrue(engine.sensorReading.value.humidityPct >= DecisionRules.HUMIDITY_DISEASE_ESCALATION_AT_OR_ABOVE_PCT)
+        assertTrue(engine.sensorReading.value.humidityPct!! >= DecisionRules.HUMIDITY_DISEASE_ESCALATION_AT_OR_ABOVE_PCT)
     }
 
     @Test

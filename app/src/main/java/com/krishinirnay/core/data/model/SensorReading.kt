@@ -7,12 +7,14 @@ import java.time.Instant
  * docs/firebase-schema.md `/devices/{deviceId}/latest`) so the
  * Firebase-backed repository implementation is a straight parse, no
  * remapping layer. NPK/pH are nullable Phase 2 sensors — absent on
- * Phase 1 hardware and on every Mock Mode reading.
+ * Phase 1 hardware and on every Mock Mode reading. Temperature/humidity
+ * are null when the air sensor (DHT11) is missing or failing — a
+ * soil-only device — never filled in with a made-up value.
  */
 data class SensorReading(
     val soilMoisturePct: Float,
-    val temperatureC: Float,
-    val humidityPct: Float,
+    val temperatureC: Float?,
+    val humidityPct: Float?,
     val nitrogenPpm: Float? = null,
     val phosphorusPpm: Float? = null,
     val potassiumPpm: Float? = null,

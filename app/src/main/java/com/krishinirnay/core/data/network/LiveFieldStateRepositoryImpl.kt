@@ -56,7 +56,7 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
         scope.launch {
 
             // Restore cached state first.
-            fieldStateCache.load()?.let { cached ->
+            fieldStateCache.load(AppMode.LIVE)?.let { cached ->
                 _fieldState.value = cached.copy(
                     dataSource = AppMode.LIVE,
                 )
@@ -224,7 +224,9 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
 
             _syncStatus.value = SyncStatus(
                 isOnline = false,
-                lastSyncedAt = current.deviceStatus.lastSeenAt,
+                // The last REAL sync — never the startup placeholder's
+                // timestamp, which made "no data yet" look like a fresh cache.
+                lastSyncedAt = _syncStatus.value.lastSyncedAt,
                 source = AppMode.LIVE,
             )
 
@@ -254,10 +256,12 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
 
         val now = Instant.now()
 
+        // Placeholder until the first reading: unknown air values stay null
+        // so nothing (e.g. the ML risk call) mistakes 0 °C / 0 % for real data.
         val sensors = SensorReading(
             soilMoisturePct = 0f,
-            temperatureC = 0f,
-            humidityPct = 0f,
+            temperatureC = null,
+            humidityPct = null,
             timestamp = now,
         )
 

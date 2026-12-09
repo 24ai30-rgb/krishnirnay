@@ -95,6 +95,21 @@ class DecisionEngineTest {
         assertEquals(RiskLevel.HIGH, output.heatRisk)
     }
 
+    @Test
+    fun `soil-only device - no air sensor gives UNKNOWN heat and no temperature reason, soil still decides`() {
+        val output = DecisionEngine.evaluate(
+            DecisionInput(
+                sensors = SensorReading(soilMoisturePct = 10f, temperatureC = null, humidityPct = null, timestamp = Instant.EPOCH),
+                modelOutput = null,
+                diseaseResult = null,
+                deviceOnline = true,
+            ),
+        )
+        assertEquals(RiskLevel.UNKNOWN, output.heatRisk)
+        assertTrue(output.reasons.none { it is ReasonOutcome.Temperature })
+        assertEquals(RecommendationOutcome.IrrigateWaterHigh, output.recommendation)
+    }
+
     // --- modelOutput overrides the rule-based fallback ---
 
     @Test

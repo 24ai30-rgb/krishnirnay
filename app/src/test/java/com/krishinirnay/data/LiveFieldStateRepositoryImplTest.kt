@@ -18,7 +18,9 @@ import io.mockk.mockk
 import java.time.Instant
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import retrofit2.Response
 
@@ -64,7 +66,7 @@ class LiveFieldStateRepositoryImplTest {
             val fieldDecisionResolver = mockk<FieldDecisionResolver>()
             every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns stubDecision()
 
-            coEvery { fieldStateCache.load() } returns null
+            coEvery { fieldStateCache.load(any()) } returns null
             coEvery { sensorApiService.getLatestSensor() } returns Response.success(
                 LatestSensorResponseDto(
                     data = SensorDataDto(
@@ -103,6 +105,36 @@ class LiveFieldStateRepositoryImplTest {
             assertEquals(false, repo.fieldState.value.deviceStatus.isOnline)
         }
 
+    @Test
+    fun `a soil-only reading with null temperature and humidity keeps the device online`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val sensorApiService = mockk<SensorApiService>()
+            val fieldStateCache = mockk<FieldStateCache>(relaxed = true)
+            val fieldDecisionResolver = mockk<FieldDecisionResolver>()
+            every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns stubDecision()
+            coEvery { fieldStateCache.load(any()) } returns null
+            // Exactly what the server serves while the ESP32 runs with its DHT11 disabled.
+            coEvery { sensorApiService.getLatestSensor() } returns Response.success(
+                Json.decodeFromString(
+                    LatestSensorResponseDto.serializer(),
+                    """{"data":{"temperature":null,"humidity":null,"soil_moisture":0.0}}""",
+                ),
+            )
+
+            val repo = LiveFieldStateRepositoryImpl(
+                scope = backgroundScope,
+                sensorApiService = sensorApiService,
+                fieldStateCache = fieldStateCache,
+                settingsRepository = mockk(relaxed = true),
+                fieldDecisionResolver = fieldDecisionResolver,
+            )
+
+            assertEquals(true, repo.syncStatus.value.isOnline)
+            assertEquals(0f, repo.fieldState.value.sensors.soilMoisturePct)
+            assertNull(repo.fieldState.value.sensors.temperatureC)
+            assertNull(repo.fieldState.value.sensors.humidityPct)
+        }
+
     // TEST 5 (Phase 4B): Live repository uses the same FieldDecisionResolver pathway —
     // recordPestResult must plumb its output (fertilizer included) through verbatim,
     // exactly like MockFieldStateRepositoryImplTest proves for the Mock side.
@@ -116,7 +148,7 @@ class LiveFieldStateRepositoryImplTest {
         // Explicit stubs for everything the init{} block's background fetch loop
         // touches — no relaxed/unstubbed calls, so there is nothing for MockK to
         // auto-generate a fallback answer for.
-        coEvery { fieldStateCache.load() } returns null
+        coEvery { fieldStateCache.load(any()) } returns null
         coEvery { fieldStateCache.save(any()) } returns Unit
         coEvery { sensorApiService.getLatestSensor() } throws RuntimeException("not exercised by this test")
         every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns distinctiveDecision()

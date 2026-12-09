@@ -186,4 +186,10 @@ abstract class RepositoryModule {
     abstract fun bindFeedbackRepository(
         impl: FeedbackRepositoryImpl,
     ): FeedbackRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAuditRepository(
+        impl: com.krishinirnay.core.audit.AuditRepositoryImpl,
+    ): com.krishinirnay.core.audit.AuditRepository
 }

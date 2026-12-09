@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import socket
 import threading
 import time
@@ -9,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.config import get_settings
-from app.routers import chat, disease, health, ivr, local_llm, market, pest, risk_fusion, weather
+from app.routers import chat, disease, health, irrigation, ivr, local_llm, market, pest, risk_fusion, weather
 from app.services import gemini_proxy, local_llm_service
 
 
@@ -18,8 +19,10 @@ from app.services import gemini_proxy, local_llm_service
 # =========================================================
 
 class SensorData(BaseModel):
-    temperature: float
-    humidity: float
+    # None = that sensor isn't working/fitted (soil-only firmware with the
+    # DHT11 disabled sends null) — never replaced with a made-up number.
+    temperature: float | None = None
+    humidity: float | None = None
     soil_moisture: float
 
 
@@ -32,6 +35,11 @@ class SensorResponse(BaseModel):
 # =========================================================
 
 _latest_sensor: SensorData | None = None
+_latest_sensor_at = 0.0  # time.time() when it arrived
+
+# The ESP32 sends every 5 s: an older reading means a dead/unplugged device,
+# so it must stop being served as live data.
+SENSOR_STALE_S = 30.0
 
 
 # =========================================================
@@ -52,7 +60,30 @@ _discovery_stop_event = threading.Event()
 # GET CURRENT WIFI IP
 # =========================================================
 
-def get_local_ip() -> str | None:
+def _interface_ips() -> list[str]:
+    """Return non-loopback IPv4 addresses bound to local interfaces."""
+    try:
+        infos = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+    except OSError:
+        return []
+    seen: list[str] = []
+    for info in infos:
+        ip = info[4][0]
+        if not ip.startswith("127.") and ip not in seen:
+            seen.append(ip)
+    return seen
+
+
+def get_local_ip(client_ip: str | None = None) -> str | None:
+    """Determine the server IP reachable by `client_ip` (or default route if omitted)."""
+    if client_ip:
+        candidates = _interface_ips()
+        client_parts = client_ip.split(".")
+        if len(client_parts) == 4:
+            for prefix_len in (3, 2):
+                for ip in candidates:
+                    if ip.split(".")[:prefix_len] == client_parts[:prefix_len]:
+                        return ip
 
     sock = socket.socket(
         socket.AF_INET,
@@ -79,6 +110,24 @@ def get_local_ip() -> str | None:
     finally:
 
         sock.close()
+
+
+def _send_discovery_reply(
+    sock: socket.socket,
+    local_ip: str,
+    response: str,
+    client_address: tuple[str, int],
+) -> None:
+    """Send UDP discovery response from `local_ip` so multi-homed hosts use the matching NIC."""
+    payload = response.encode("utf-8")
+    reply_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        reply_sock.bind((local_ip, 0))
+        reply_sock.sendto(payload, client_address)
+    except OSError:
+        sock.sendto(payload, client_address)
+    finally:
+        reply_sock.close()
 
 
 # =========================================================
@@ -161,7 +210,7 @@ def discovery_worker():
             # FIND CURRENT IP
             # -------------------------------------------------
 
-            local_ip = get_local_ip()
+            local_ip = get_local_ip(client_address[0])
 
             if not local_ip:
 
@@ -183,8 +232,10 @@ def discovery_worker():
 
             try:
 
-                sock.sendto(
-                    response.encode("utf-8"),
+                _send_discovery_reply(
+                    sock,
+                    local_ip,
+                    response,
                     client_address,
                 )
 
@@ -464,6 +515,15 @@ def create_app() -> FastAPI:
         ivr.router
     )
 
+    # ESP32 pump controller: device-facing (no key, like /api/sensor-data) + app-facing
+    app.include_router(
+        irrigation.device_router
+    )
+
+    app.include_router(
+        irrigation.router
+    )
+
 
     # =====================================================
     # ESP32 → FASTAPI
@@ -476,9 +536,10 @@ def create_app() -> FastAPI:
         sensor: SensorData,
     ):
 
-        global _latest_sensor
+        global _latest_sensor, _latest_sensor_at
 
         _latest_sensor = sensor
+        _latest_sensor_at = time.time()
 
         print()
         print(
@@ -524,13 +585,13 @@ def create_app() -> FastAPI:
     )
     async def get_latest_sensor():
 
-        return {
-            "data": (
-                _latest_sensor.model_dump()
-                if _latest_sensor is not None
-                else None
-            )
-        }
+        if _latest_sensor is None or time.time() - _latest_sensor_at > SENSOR_STALE_S:
+            return {"data": None}
+
+        # 'Z' form: java.time.Instant.parse on Android accepts it everywhere.
+        received = datetime.fromtimestamp(_latest_sensor_at, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+        return {"data": {**_latest_sensor.model_dump(), "timestamp": received}}
 
 
     return app

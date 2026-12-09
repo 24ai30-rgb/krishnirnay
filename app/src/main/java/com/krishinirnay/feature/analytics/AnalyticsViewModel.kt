@@ -31,7 +31,7 @@ private fun FieldState.toAnalyticsUiState(): AnalyticsUiState {
         hasEnoughData = readings.size >= MIN_POINTS_FOR_CHART,
         isOnline = deviceStatus.isOnline,
         soilMoistureHistory = readings.map { it.soilMoisturePct },
-        temperatureHistory = readings.map { it.temperatureC },
-        humidityHistory = readings.map { it.humidityPct },
+        temperatureHistory = readings.mapNotNull { it.temperatureC },
+        humidityHistory = readings.mapNotNull { it.humidityPct },
     )
 }

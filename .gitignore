@@ -36,6 +36,10 @@ server/.env
 server/.env.*
 !server/.env.example
 
+# ESP32 Wi-Fi credentials (copy secrets.example.h) and the local irrigation log
+firmware/**/secrets.h
+server/data/
+
 # On-device AI model — large (~500MB), license-gated, never committed. See
 # server/models/on_device/README.md for how a developer stages it locally.
 server/models/on_device/*.task

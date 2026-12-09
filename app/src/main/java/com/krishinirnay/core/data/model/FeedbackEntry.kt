@@ -32,4 +32,6 @@ data class FeedbackEntry(
     val actionTaken: FeedbackAction,
     val result: FeedbackResult? = null,
     val notes: String? = null,
+    /** Id of the Audit Trail event this feedback is a follow-up to; null for feedback given without one. */
+    val auditEventId: String? = null,
 )

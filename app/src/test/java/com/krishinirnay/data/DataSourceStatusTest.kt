@@ -22,6 +22,11 @@ class DataSourceStatusTest {
 
     @Test
     fun `live source that is offline is CACHED not silently LIVE`() {
-        assertEquals(DataSourceStatus.CACHED, SyncStatus(isOnline = false, lastSyncedAt = null, source = AppMode.LIVE).toDataSourceStatus())
+        assertEquals(DataSourceStatus.CACHED, SyncStatus(isOnline = false, lastSyncedAt = java.time.Instant.EPOCH, source = AppMode.LIVE).toDataSourceStatus())
+    }
+
+    @Test
+    fun `live source that never had a reading is NO_DATA, not a fake cache`() {
+        assertEquals(DataSourceStatus.NO_DATA, SyncStatus(isOnline = false, lastSyncedAt = null, source = AppMode.LIVE).toDataSourceStatus())
     }
 }

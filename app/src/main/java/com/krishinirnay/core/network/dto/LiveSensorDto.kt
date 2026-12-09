@@ -9,8 +9,9 @@ data class LatestSensorResponseDto(
 
 @Serializable
 data class SensorDataDto(
-    val temperature: Float,
-    val humidity: Float,
+    // null when the ESP32 runs soil-only (DHT11 disabled or failing).
+    val temperature: Float? = null,
+    val humidity: Float? = null,
     val soil_moisture: Float,
     val timestamp: String? = null,
 )

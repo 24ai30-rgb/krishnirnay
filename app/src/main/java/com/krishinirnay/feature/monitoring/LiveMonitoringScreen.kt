@@ -63,6 +63,7 @@ import kotlin.math.roundToInt
 fun LiveMonitoringScreen(
     onNavigateToOfflineMode: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToAnalytics: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LiveMonitoringViewModel = hiltViewModel(),
 ) {
@@ -88,12 +89,17 @@ fun LiveMonitoringScreen(
             )
         },
     ) { innerPadding ->
-        LiveMonitoringContent(uiState = uiState, strings = strings, modifier = Modifier.padding(innerPadding))
+        LiveMonitoringContent(uiState = uiState, strings = strings, onNavigateToAnalytics = onNavigateToAnalytics, modifier = Modifier.padding(innerPadding))
     }
 }
 
 @Composable
-private fun LiveMonitoringContent(uiState: LiveMonitoringUiState, strings: AppStrings, modifier: Modifier = Modifier) {
+private fun LiveMonitoringContent(
+    uiState: LiveMonitoringUiState,
+    strings: AppStrings,
+    onNavigateToAnalytics: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = KrishiTheme.colors
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -130,7 +136,7 @@ private fun LiveMonitoringContent(uiState: LiveMonitoringUiState, strings: AppSt
                         c.lime, heroGauge, textColor = Color.White, labelColor = Color.White.copy(alpha = 0.85f), trackColor = Color.White.copy(alpha = 0.18f),
                     )
                     RingGauge(
-                        GaugeFormat.fraction(uiState.temperatureC, 50f), "${uiState.temperatureC.roundToInt()}°", strings.temperature,
+                        GaugeFormat.fraction(uiState.temperatureC, 50f), uiState.temperatureC?.let { "${it.roundToInt()}°" } ?: "—", strings.temperature,
                         c.lime, heroGauge, textColor = Color.White, labelColor = Color.White.copy(alpha = 0.85f), trackColor = Color.White.copy(alpha = 0.18f),
                     )
                     RingGauge(
@@ -140,7 +146,8 @@ private fun LiveMonitoringContent(uiState: LiveMonitoringUiState, strings: AppSt
                 }
                 Spacer(Modifier.size(12.dp))
                 Text(
-                    text = String.format(strings.lastUpdatedTemplate, uiState.lastUpdatedAt.toRelativeLabel(strings)),
+                    text = uiState.lastUpdatedAt?.let { String.format(strings.lastUpdatedTemplate, it.toRelativeLabel(strings)) }
+                        ?: "No reading from the device yet",
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White.copy(alpha = 0.8f),
                 )
@@ -151,7 +158,7 @@ private fun LiveMonitoringContent(uiState: LiveMonitoringUiState, strings: AppSt
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().enterStagger(1)) {
                 MetricTile(
                     icon = Icons.Rounded.WaterDrop,
-                    value = uiState.soilMoisturePct.roundToInt().toString(),
+                    value = uiState.soilMoisturePct?.roundToInt()?.toString() ?: "—",
                     unit = "%",
                     label = strings.soilMoisture,
                     accentColor = c.info,
@@ -159,7 +166,7 @@ private fun LiveMonitoringContent(uiState: LiveMonitoringUiState, strings: AppSt
                 )
                 MetricTile(
                     icon = Icons.Rounded.Thermostat,
-                    value = uiState.temperatureC.roundToInt().toString(),
+                    value = uiState.temperatureC?.roundToInt()?.toString() ?: "—",
                     unit = "°C",
                     label = strings.temperature,
                     accentColor = c.accent,
@@ -172,7 +179,7 @@ private fun LiveMonitoringContent(uiState: LiveMonitoringUiState, strings: AppSt
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().enterStagger(2)) {
                 MetricTile(
                     icon = Icons.Rounded.Opacity,
-                    value = uiState.humidityPct.roundToInt().toString(),
+                    value = uiState.humidityPct?.roundToInt()?.toString() ?: "—",
                     unit = "%",
                     label = strings.humidity,
                     accentColor = c.secondary,
@@ -187,6 +194,13 @@ private fun LiveMonitoringContent(uiState: LiveMonitoringUiState, strings: AppSt
                     enabled = uiState.ph != null,
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+
+        // The only way into Analytics — its route existed but nothing navigated to it.
+        item(key = "history") {
+            KnCard(modifier = Modifier.fillMaxWidth().enterStagger(3), onClick = onNavigateToAnalytics) {
+                Text("Sensor history charts →", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             }
         }
     }

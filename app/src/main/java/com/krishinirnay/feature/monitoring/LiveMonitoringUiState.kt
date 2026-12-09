@@ -5,9 +5,10 @@ import java.time.Instant
 data class LiveMonitoringUiState(
     val isOnline: Boolean = true,
     val batteryPct: Int? = null,
-    val soilMoisturePct: Float = 0f,
-    val temperatureC: Float = 0f,
-    val humidityPct: Float = 0f,
+    // All null until the device has sent a real reading — shown as "—", never as 0.
+    val soilMoisturePct: Float? = null,
+    val temperatureC: Float? = null,
+    val humidityPct: Float? = null,
     val ph: Float? = null,
-    val lastUpdatedAt: Instant = Instant.EPOCH,
+    val lastUpdatedAt: Instant? = null,
 )

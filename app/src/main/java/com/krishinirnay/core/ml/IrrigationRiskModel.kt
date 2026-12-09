@@ -22,7 +22,9 @@ class IrrigationRiskModel @Inject constructor(
     private val onnxModelRunner: OnnxModelRunner,
 ) {
     suspend fun predict(sensors: SensorReading, delayHours: Float = 0f): IrrigationModelOutput? {
-        val input = floatArrayOf(sensors.soilMoisturePct, sensors.temperatureC, sensors.humidityPct, delayHours)
+        val temperatureC = sensors.temperatureC ?: return null
+        val humidityPct = sensors.humidityPct ?: return null
+        val input = floatArrayOf(sensors.soilMoisturePct, temperatureC, humidityPct, delayHours)
         val output = onnxModelRunner.run(input) ?: return null
         return parseOutput(output)
     }

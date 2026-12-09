@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sensors
@@ -61,6 +62,7 @@ fun ProfileScreen(
     onNavigateToDocuments: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToSchemes: () -> Unit,
+    onNavigateToAuditHistory: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -103,6 +105,7 @@ fun ProfileScreen(
                     MenuRow(Icons.Rounded.Sensors, c.info, c.infoContainer, strings.profileMyEquipment, onNavigateToEquipment)
                     MenuRow(Icons.Rounded.Description, c.secondary, c.secondaryContainer, strings.profileMyDocuments, onNavigateToDocuments)
                     MenuRow(Icons.Rounded.AccountBalance, c.accent, c.accentContainer, strings.dashboardQaSchemes, onNavigateToSchemes)
+                    MenuRow(Icons.Rounded.History, c.info, c.infoContainer, "Decision history", onNavigateToAuditHistory, subtitle = "How each recommendation was made")
                     MenuRow(Icons.Rounded.Settings, c.riskUnknown, c.riskUnknownContainer, strings.settings, onNavigateToSettings)
                     MenuRow(Icons.Rounded.Language, c.secondary, c.secondaryContainer, strings.settingsLanguage, onNavigateToSettings, showDivider = false)
                 }

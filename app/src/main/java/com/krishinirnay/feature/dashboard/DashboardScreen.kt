@@ -114,6 +114,8 @@ fun DashboardScreen(
     onNavigateToWeather: () -> Unit,
     onNavigateToMonitoring: () -> Unit,
     onNavigateToSchemes: () -> Unit,
+    onNavigateToIvrDemo: () -> Unit,
+    onNavigateToIrrigation: () -> Unit,
     onNavigateToCropHealth: () -> Unit,
     onNavigateToPestDetection: () -> Unit,
     onNavigateToFarmSetup: () -> Unit,
@@ -171,6 +173,8 @@ fun DashboardScreen(
             onNavigateToWeather = onNavigateToWeather,
             onNavigateToMonitoring = onNavigateToMonitoring,
             onNavigateToSchemes = onNavigateToSchemes,
+            onNavigateToIvrDemo = onNavigateToIvrDemo,
+            onNavigateToIrrigation = onNavigateToIrrigation,
             onNavigateToCropHealth = onNavigateToCropHealth,
             onNavigateToPestDetection = onNavigateToPestDetection,
             onRetryWeather = viewModel::retryWeather,
@@ -194,6 +198,8 @@ private fun DashboardContent(
     onNavigateToWeather: () -> Unit,
     onNavigateToMonitoring: () -> Unit,
     onNavigateToSchemes: () -> Unit,
+    onNavigateToIvrDemo: () -> Unit,
+    onNavigateToIrrigation: () -> Unit,
     onNavigateToCropHealth: () -> Unit,
     onNavigateToPestDetection: () -> Unit,
     onRetryWeather: () -> Unit,
@@ -269,6 +275,12 @@ private fun DashboardContent(
                         QuickActionTile(Icons.Rounded.Spa, strings.dashboardQaAdvisory, onNavigateToAdvisory, Modifier.weight(1f))
                         QuickActionTile(Icons.Rounded.AutoAwesome, strings.dashboardQaAssistant, onNavigateToChatbot, Modifier.weight(1f), tint = KrishiTheme.colors.secondary)
                         QuickActionTile(Icons.Rounded.Agriculture, strings.dashboardQaFarmSetup, onNavigateToFarmSetup, Modifier.weight(1f), tint = KrishiTheme.colors.riskUnknown)
+                    }
+                    KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIrrigation) {
+                        Text("Irrigation Pump Control", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIvrDemo) {
+                        Text("Farmer Voice Helpline (IVR DEMO)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -466,8 +478,8 @@ private fun HeroPillButton(icon: ImageVector, label: String, container: Color, c
 private fun SensorGaugesCard(uiState: DashboardUiState, strings: AppStrings, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val hasReading = uiState.dataSourceStatus !in setOf(DataSourceStatus.LOADING, DataSourceStatus.NO_DATA, DataSourceStatus.UNAVAILABLE)
     val soil = uiState.soilMoisturePct.takeIf { hasReading }
-    val temp = uiState.temperatureC.takeIf { hasReading }
-    val humidity = uiState.humidityPct.takeIf { hasReading }
+    val temp = uiState.temperatureC?.takeIf { hasReading }
+    val humidity = uiState.humidityPct?.takeIf { hasReading }
     KnCard(modifier = modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(strings.dashboardLiveSensors, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

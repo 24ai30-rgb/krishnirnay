@@ -18,8 +18,8 @@ data class ChatContextDto(
     val cropHealthRisk: String,
     val reasons: List<String>,
     val soilMoisturePct: Float,
-    val temperatureC: Float,
-    val humidityPct: Float,
+    val temperatureC: Float?,
+    val humidityPct: Float?,
 )
 
 @Serializable

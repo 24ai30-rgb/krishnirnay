@@ -81,6 +81,25 @@ Response — `200`:
 
 The server prepends `context` to the prompt before calling Gemini — Gemini itself never touches Firebase or any app-internal system directly.
 
+### Irrigation pump (ESP32 relay control)
+
+The ESP32 runs every irrigation and safety rule. The server only relays at most one command and records what the ESP32 reports. See `firmware/krishinirnay_irrigation/README.md` and `server/app/routers/irrigation.py`.
+
+| Endpoint | Caller | Auth | Purpose |
+|---|---|---|---|
+| `POST /api/irrigation/device/status` | ESP32, every ~1 s | none (LAN device, like `/api/sensor-data`) | Status JSON in; reply is `text/plain` `key=value` lines: empty, or `cmd_id`, `action` and its fields |
+| `GET /v1/irrigation` | app, every 1.5 s | `X-API-Key` | `{device, command, last_pump_on_at, events}`. `device.online` is false after 5 s without a report. `device.soil_status` is `DRY` / `NEEDS WATER` / `MOIST` from the ESP32's own thresholds |
+| `POST /v1/irrigation/commands` | app | `X-API-Key` | `{"action": "pump_on" \| "pump_off" \| "stop" \| "set_mode" \| "set_config" \| "calibrate_dry" \| "calibrate_wet", ...}` |
+
+Responses to `POST /v1/irrigation/commands`:
+- `202` with `{id, action, state: "pending"}`. `state` later becomes `acked`, `rejected` (with the ESP32's `result`), or `expired`.
+- `503 esp32_offline` when the ESP32 hasn't reported for 5 s. The command is **not** queued.
+- `422` for invalid settings: `set_config` needs all four fields, and `dry_threshold` must be lower than `target_threshold`.
+
+Delivery rules:
+- A pending command is dropped after 10 s, or if the ESP32 restarts after it was created. It is never delivered late.
+- The newest command replaces an unconfirmed older one.
+
 ## Versioning
 
 All endpoints are under `/v1/`. A breaking change bumps to `/v2/`; the app pins its `NetworkModule` base URL to one version at a time.

@@ -111,7 +111,7 @@ fun AnalyticsScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Session start", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            text = "Now: ${values.last().let { if (it == it.toInt().toFloat()) it.toInt().toString() else "%.1f".format(it) }}$unit",
+                            text = "Now: ${values.lastOrNull()?.let { if (it == it.toInt().toFloat()) it.toInt().toString() else "%.1f".format(it) } ?: "—"}$unit",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

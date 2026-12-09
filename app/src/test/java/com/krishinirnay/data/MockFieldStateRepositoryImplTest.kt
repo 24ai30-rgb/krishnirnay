@@ -65,7 +65,7 @@ class MockFieldStateRepositoryImplTest {
         val settingsRepository = mockk<SettingsRepository>()
         val fieldDecisionResolver = mockk<FieldDecisionResolver>()
 
-        coEvery { fieldStateCache.load() } returns null
+        coEvery { fieldStateCache.load(any()) } returns null
         coEvery { fieldStateCache.save(any()) } returns Unit
         every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns distinctiveDecision()
 

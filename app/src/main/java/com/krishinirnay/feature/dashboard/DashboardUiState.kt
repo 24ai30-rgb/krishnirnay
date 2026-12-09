@@ -30,9 +30,9 @@ data class DashboardUiState(
     // Live sensor values
     val soilMoisturePct: Float = 0f,
 
-    val temperatureC: Float = 0f,
+    val temperatureC: Float? = null,
 
-    val humidityPct: Float = 0f,
+    val humidityPct: Float? = null,
 
     // ML confidence
     val riskConfidence: Float = 0f,

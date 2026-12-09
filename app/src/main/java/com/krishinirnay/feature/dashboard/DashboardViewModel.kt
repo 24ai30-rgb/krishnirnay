@@ -116,22 +116,25 @@ class DashboardViewModel @Inject constructor(
             }.collect { (fieldState, profile) ->
 
                 val crop = profile.crops.firstOrNull()
+                val sensors = fieldState.sensors
+                val temperature = sensors.temperatureC
+                val humidity = sensors.humidityPct
 
-                if (crop.isNullOrBlank()) {
+                // The risk model was trained on temperature + humidity — with no
+                // air sensor it gets no vote rather than a guessed input.
+                if (crop.isNullOrBlank() || temperature == null || humidity == null) {
                     apiRisk.value = null
                     apiConfidence.value = 0f
                     return@collect
                 }
-
-                val sensors = fieldState.sensors
 
                 riskRepository.predictRisk(
                     cropId = crop,
                     soilType = profile.soilType,
                     seedlingStage = profile.seedlingStage,
                     moi = sensors.soilMoisturePct,
-                    temperature = sensors.temperatureC,
-                    humidity = sensors.humidityPct,
+                    temperature = temperature,
+                    humidity = humidity,
                 ).onSuccess { prediction ->
 
                     android.util.Log.d(
@@ -196,10 +199,10 @@ internal fun FieldState.toDashboardUiState(
         moisture >= 20f && moisture < 30f
 
     val extremeHeat =
-        temperature >= 40f
+        temperature != null && temperature >= 40f
 
     val mediumHeat =
-        temperature >= 35f
+        temperature != null && temperature >= 35f
 
 
     /*

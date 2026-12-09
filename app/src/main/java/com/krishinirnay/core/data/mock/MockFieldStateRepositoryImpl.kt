@@ -61,7 +61,7 @@ class MockFieldStateRepositoryImpl @Inject constructor(
             // FieldStateCache. The narrative engine's own initial reading
             // (identical defaults to initialFieldState()) is dropped
             // below so it can't clobber a just-restored cached value.
-            fieldStateCache.load()?.let { cached ->
+            fieldStateCache.load(AppMode.MOCK)?.let { cached ->
                 _fieldState.value = cached.copy(dataSource = AppMode.MOCK)
             }
 

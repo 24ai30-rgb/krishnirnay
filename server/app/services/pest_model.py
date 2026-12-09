@@ -130,7 +130,7 @@ def predict_pests(image_bytes: bytes) -> dict:
         kept_indices = _nms(boxes_xyxy[class_mask], confidences[class_mask], IOU_THRESHOLD)
 
         for index in kept_indices:
-            x1, y1, x2, y2 = boxes_xyxy[class_mask][index]
+            x1, y1, x2, y2 = (float(v) for v in boxes_xyxy[class_mask][index])
 
             # Undo the letterbox transform back to original image pixel coordinates.
             x1 = max(0.0, (x1 - pad_x) / scale)

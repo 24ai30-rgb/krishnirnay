@@ -40,17 +40,25 @@ class FieldStateCache @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
+    // One slot per source. The Mock engine keeps ticking (and saving) even
+    // while Live Mode is active, so a shared slot made Live Mode restore
+    // simulated readings on the next launch as if they were real.
     suspend fun save(fieldState: FieldState) {
-        dataStore.edit { it[Keys.CACHED_FIELD_STATE] = json.encodeToString(CachedFieldStateDto.serializer(), fieldState.toDto()) }
+        dataStore.edit { it[keyFor(fieldState.dataSource)] = json.encodeToString(CachedFieldStateDto.serializer(), fieldState.toDto()) }
     }
 
-    suspend fun load(): FieldState? {
-        val raw = dataStore.data.map { it[Keys.CACHED_FIELD_STATE] }.first() ?: return null
+    suspend fun load(source: AppMode): FieldState? {
+        val raw = dataStore.data.map { it[keyFor(source)] }.first() ?: return null
         return runCatching { json.decodeFromString(CachedFieldStateDto.serializer(), raw).toDomain() }.getOrNull()
+            // Installs from before the split can still hold a Mock state in the Live slot.
+            ?.takeIf { it.dataSource == source }
     }
+
+    private fun keyFor(source: AppMode) = if (source == AppMode.MOCK) Keys.CACHED_MOCK_FIELD_STATE else Keys.CACHED_FIELD_STATE
 
     private object Keys {
         val CACHED_FIELD_STATE = stringPreferencesKey("cached_field_state")
+        val CACHED_MOCK_FIELD_STATE = stringPreferencesKey("cached_mock_field_state")
     }
 }
 
@@ -58,8 +66,8 @@ class FieldStateCache @Inject constructor(
 private data class CachedFieldStateDto(
     val fieldId: String,
     val soilMoisturePct: Float,
-    val temperatureC: Float,
-    val humidityPct: Float,
+    val temperatureC: Float? = null,
+    val humidityPct: Float? = null,
     val nitrogenPpm: Float?,
     val phosphorusPpm: Float?,
     val potassiumPpm: Float?,

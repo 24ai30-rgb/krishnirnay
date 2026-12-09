@@ -5,6 +5,7 @@ import com.krishinirnay.BuildConfig
 import com.krishinirnay.core.llm.ChatApiService
 import com.krishinirnay.core.llm.local.LocalLlmApiService
 import com.krishinirnay.core.network.DiseaseApiService
+import com.krishinirnay.core.network.IrrigationApiService
 import com.krishinirnay.core.network.MarketApiService
 import com.krishinirnay.core.network.PestApiService
 import com.krishinirnay.core.network.RiskApiService
@@ -206,6 +207,17 @@ object NetworkModule {
 
         return retrofit.create(
             SensorApiService::class.java
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideIrrigationApiService(
+        retrofit: Retrofit,
+    ): IrrigationApiService {
+
+        return retrofit.create(
+            IrrigationApiService::class.java
         )
     }
 

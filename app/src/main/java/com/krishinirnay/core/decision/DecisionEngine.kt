@@ -56,7 +56,32 @@ object DecisionEngine {
             expectedBenefit = buildExpectedBenefit(overallRisk),
             fertilizerRecommendation = fertilizerRecommendation,
             marketInsight = marketInsight,
+            triggeredRules = buildRuleIds(input, waterStressRisk, heatRisk, cropHealthRisk, pestRisk),
+            ruleSetLabel = "${ruleSet.regionLabel}/${ruleSet.cropLabel}",
+            engineVersion = ENGINE_VERSION,
         )
+    }
+
+    /** Bump whenever a threshold or rule in this file changes, so audit records say which rules decided. */
+    const val ENGINE_VERSION = "rules-v1"
+
+    private fun buildRuleIds(
+        input: DecisionInput,
+        waterStressRisk: RiskLevel,
+        heatRisk: RiskLevel,
+        cropHealthRisk: RiskLevel,
+        pestRisk: RiskLevel,
+    ): List<String> = buildList {
+        add(if (input.modelOutput != null) "WATER_STRESS_FROM_MODEL_$waterStressRisk" else "WATER_STRESS_FROM_MOISTURE_$waterStressRisk")
+        add("HEAT_$heatRisk")
+        if (cropHealthRisk != RiskLevel.UNKNOWN) add("CROP_HEALTH_$cropHealthRisk")
+        if (pestRisk != RiskLevel.UNKNOWN) add("PEST_$pestRisk")
+        val baseDisease = input.diseaseResult?.riskLevel ?: RiskLevel.UNKNOWN
+        if (baseDisease != RiskLevel.UNKNOWN && cropHealthRisk != baseDisease) add("DISEASE_ESCALATED_HUMID_RAIN")
+        val pest = input.pestResult
+        if (pest != null && pest.detected && pestRisk != pest.riskLevel) add("PEST_ESCALATED_VULNERABLE_STAGE")
+        if (input.rainOutlook == RainOutlook.RAIN_EXPECTED_SOON) add("RAIN_EXPECTED_SOON")
+        if (!input.deviceOnline) add("DEVICE_OFFLINE")
     }
 
     private fun waterStressRiskFromMoisture(soilMoisturePct: Float, ruleSet: RegionCropRuleSet): RiskLevel = when {
@@ -65,7 +90,8 @@ object DecisionEngine {
         else -> RiskLevel.LOW
     }
 
-    private fun heatRiskFromTemperature(temperatureC: Float): RiskLevel = when {
+    private fun heatRiskFromTemperature(temperatureC: Float?): RiskLevel = when {
+        temperatureC == null -> RiskLevel.UNKNOWN
         temperatureC >= DecisionRules.TEMPERATURE_HIGH_RISK_AT_OR_ABOVE_C -> RiskLevel.HIGH
         temperatureC >= DecisionRules.TEMPERATURE_MEDIUM_RISK_AT_OR_ABOVE_C -> RiskLevel.MEDIUM
         else -> RiskLevel.LOW
@@ -82,7 +108,7 @@ object DecisionEngine {
         val base = input.diseaseResult?.riskLevel ?: RiskLevel.UNKNOWN
         if (base == RiskLevel.UNKNOWN) return base
         val humidConditionsFavorDisease = input.rainOutlook == RainOutlook.RAIN_EXPECTED_SOON &&
-            input.sensors.humidityPct >= DecisionRules.HUMIDITY_DISEASE_ESCALATION_AT_OR_ABOVE_PCT
+            input.sensors.humidityPct?.let { it >= DecisionRules.HUMIDITY_DISEASE_ESCALATION_AT_OR_ABOVE_PCT } == true
         return if (humidConditionsFavorDisease) escalate(base) else base
     }
 
@@ -109,9 +135,9 @@ object DecisionEngine {
 
     /**
      * UNKNOWN is excluded from the comparison — "not a vote," never
-     * "zero risk." Water stress and heat are always LOW/MEDIUM/HIGH
-     * (never UNKNOWN), so this only ever drops cropHealthRisk/pestRisk
-     * from the comparison when no scan has been run yet.
+     * "zero risk." Water stress is always LOW/MEDIUM/HIGH; heat is
+     * UNKNOWN only with no temperature sensor, and cropHealthRisk/pestRisk
+     * until a scan has been run.
      */
     private fun maxRisk(risks: List<RiskLevel>): RiskLevel {
         val ranked = risks.filter { it != RiskLevel.UNKNOWN }
@@ -175,7 +201,7 @@ object DecisionEngine {
             reasons += ReasonOutcome.ModelPrediction(modelOutput.riskLevel, (modelOutput.probability * 100).toInt())
         }
 
-        reasons += ReasonOutcome.Temperature(sensors.temperatureC, heatRisk)
+        sensors.temperatureC?.let { reasons += ReasonOutcome.Temperature(it, heatRisk) }
 
         reasons += if (cropHealthRisk == RiskLevel.UNKNOWN) {
             ReasonOutcome.CropHealthNotAssessed
