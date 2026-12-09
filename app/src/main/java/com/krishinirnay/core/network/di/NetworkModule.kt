@@ -9,6 +9,8 @@ import com.krishinirnay.core.network.IrrigationApiService
 import com.krishinirnay.core.network.MarketApiService
 import com.krishinirnay.core.network.PestApiService
 import com.krishinirnay.core.network.RiskApiService
+import com.krishinirnay.core.network.ServerLocator
+import com.krishinirnay.core.network.ServerRedirectInterceptor
 import com.krishinirnay.core.network.SensorApiService
 import com.krishinirnay.core.network.WeatherApiService
 import dagger.Module
@@ -59,6 +61,9 @@ object NetworkModule {
      * failure. See LOCAL_LLM_IMPLEMENTATION_REPORT.md.
      */
     private const val DEFAULT_TIMEOUT_SECONDS = 15L
+    // The server is on the local network: it answers at once or not at all, and
+    // a fast failure lets ServerLocator find it on Wi-Fi without a long wait.
+    private const val CONNECT_TIMEOUT_SECONDS = 5L
     private const val LOCAL_LLM_READ_TIMEOUT_SECONDS = 150L
 
     // A 500MB+ model over a slow/unreliable connection can legitimately take
@@ -97,11 +102,14 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         apiKeyInterceptor: Interceptor,
+        serverLocator: ServerLocator,
     ): OkHttpClient {
 
         val builder = OkHttpClient.Builder()
+            // USB (adb reverse) first, else the laptop found over Wi-Fi — see ServerLocator.
+            .addInterceptor(ServerRedirectInterceptor(serverLocator))
             .addInterceptor(apiKeyInterceptor)
-            .connectTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 

@@ -4,6 +4,7 @@ import com.krishinirnay.core.common.DispatcherProvider
 import com.krishinirnay.core.data.composite.FieldDecisionResolver
 import com.krishinirnay.core.data.local.FieldStateCache
 import com.krishinirnay.core.data.mock.MockFieldStateRepositoryImpl
+import com.krishinirnay.core.data.model.AppMode
 import com.krishinirnay.core.data.model.DecisionOutput
 import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.data.model.RiskLevel
@@ -14,6 +15,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import java.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -67,6 +69,7 @@ class MockFieldStateRepositoryImplTest {
 
         coEvery { fieldStateCache.load(any()) } returns null
         coEvery { fieldStateCache.save(any()) } returns Unit
+        every { settingsRepository.appMode } returns MutableStateFlow(AppMode.MOCK)
         every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns distinctiveDecision()
 
         val repo = MockFieldStateRepositoryImpl(

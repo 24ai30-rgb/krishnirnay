@@ -65,7 +65,13 @@ class MockFieldStateRepositoryImpl @Inject constructor(
                 _fieldState.value = cached.copy(dataSource = AppMode.MOCK)
             }
 
-            narrativeEngine.start(scope)
+            // Tick only while Mock Mode is on. It used to run all the time,
+            // waking the CPU and writing DataStore every tick even in Live Mode.
+            launch {
+                settingsRepository.appMode.collect { mode ->
+                    if (mode == AppMode.MOCK) narrativeEngine.start(scope) else narrativeEngine.stop()
+                }
+            }
 
             combine(narrativeEngine.sensorReading, narrativeEngine.deviceOnline) { sensors, online -> sensors to online }
                 .drop(1)
