@@ -152,22 +152,33 @@ class OnDeviceModelManagerTest {
         assertTrue(manager.modelFile.exists().not())
     }
 
+    private fun errorResponse(code: Int) = Response.Builder()
+        .request(Request.Builder().url("http://127.0.0.1/model").build())
+        .protocol(Protocol.HTTP_1_1)
+        .code(code)
+        .message("Error")
+        .body(ByteArray(0).toResponseBody(null))
+        .build()
+
     @Test
     fun `an HTTP failure from the server is reported, not silently ignored`() = runTest {
-        val response = Response.Builder()
-            .request(Request.Builder().url("http://127.0.0.1/model").build())
-            .protocol(Protocol.HTTP_1_1)
-            .code(404)
-            .message("Not Found")
-            .body(ByteArray(0).toResponseBody(null))
-            .build()
-        val manager = OnDeviceModelManager(context, fakeClient(response))
+        val manager = OnDeviceModelManager(context, fakeClient(errorResponse(500)))
 
         manager.download("http://127.0.0.1:8000/v1/local-llm/on-device-model")
 
         val state = manager.downloadState.value
         assertTrue(state is ModelDownloadState.Failed)
-        assertTrue((state as ModelDownloadState.Failed).reason.contains("404"))
+        assertTrue((state as ModelDownloadState.Failed).reason.contains("500"))
+    }
+
+    @Test
+    fun `a model not yet placed on the server says so instead of a bare 404`() = runTest {
+        val manager = OnDeviceModelManager(context, fakeClient(errorResponse(404)))
+
+        manager.download("http://127.0.0.1:8000/v1/local-llm/on-device-model")
+
+        val state = manager.downloadState.value as ModelDownloadState.Failed
+        assertTrue(state.reason.contains("isn't on the laptop server yet"))
     }
 
     @Test

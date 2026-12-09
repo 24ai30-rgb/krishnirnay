@@ -9,6 +9,8 @@ import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,6 +83,12 @@ class OnDeviceModelManager @Inject constructor(
             return
         }
 
+        // Blocking network + file I/O: callers launch this from the main thread
+        // (viewModelScope), where Android throws NetworkOnMainThreadException.
+        withContext(Dispatchers.IO) { downloadBlocking(downloadUrl) }
+    }
+
+    private fun downloadBlocking(downloadUrl: String) {
         _downloadState.value = ModelDownloadState.Downloading(0, 0)
         modelDir.mkdirs()
         val tempFile = File(modelDir, "$MODEL_FILE_NAME.part")
@@ -88,6 +96,12 @@ class OnDeviceModelManager @Inject constructor(
         try {
             val request = Request.Builder().url(downloadUrl).build()
             httpClient.newCall(request).execute().use { response ->
+                if (response.code == 404) {
+                    throw IOException(
+                        "The offline AI model isn't on the laptop server yet. " +
+                            "Add it as explained in server/models/on_device/README.md.",
+                    )
+                }
                 if (!response.isSuccessful) {
                     throw IOException("HTTP ${response.code}")
                 }
