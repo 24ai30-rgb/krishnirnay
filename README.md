@@ -39,7 +39,7 @@ Small and marginal farmers in India make daily decisions about irrigation, pest 
 | **Dashboard** | Today's decision, risk level, the reasons behind it, a fertilizer hint and today's mandi price |
 | **Live monitoring** | Soil moisture from an ESP32 over Wi-Fi (it finds the laptop server by UDP discovery). Shows "—" / *No reading yet* instead of fake numbers, plus a full **Mock/Simulation mode** for demos without hardware |
 | **Pump control** | Manual and Automatic pump modes, emergency stop, max-runtime cutoff, dry-run protection and an event log. See [firmware/krishinirnay_irrigation/README.md](firmware/krishinirnay_irrigation/README.md) |
-| **Crop health** | Leaf photo → disease class + confidence. 23 classes across apple, corn, pepper, potato and tomato, plus a dedicated **soybean** model (bacterial blight, frogeye leaf spot, rust, healthy), picked automatically from the farmer's crop |
+| **Crop health** | Leaf photo → disease class + confidence. 23 classes across apple, corn, pepper, potato and tomato, plus dedicated **soybean** (bacterial blight, frogeye leaf spot, rust, healthy) and **wheat** (stripe/yellow rust, septoria, healthy) models, picked automatically from the farmer's crop |
 | **Pest detection** | Photo → detected pests with bounding boxes (10 pest classes, YOLOv8) |
 | **Weather** | Forecast and rain outlook that feeds into the irrigation decision |
 | **Market** | Live mandi (APMC) prices for the farmer's crop and district |
@@ -59,7 +59,8 @@ Small and marginal farmers in India make daily decisions about irrigation, pest 
 2. **Prediction models** (served by the FastAPI backend)
    - **Agricultural risk model:** a scikit-learn classifier on `crop_ID`, `soil_type`, `Seedling_Stage`, `MOI` (soil moisture), `temp` and `humidity`. It returns a risk class with class probabilities.
    - **Leaf-disease model:** a fine-tuned CNN (Keras, 224×224 input, 23 classes). It is converted to TFLite and served with LiteRT, which cut memory by more than 300 MB with no loss in accuracy (max abs. output diff ≈ 5e-6, identical top-1 class).
-   - **Soybean disease model:** the same frozen MobileNetV2 backbone with a new 4-class head ([server/training/train_soybean_disease.py](server/training/train_soybean_disease.py)). It scores **94.5 %** on 272 held-out test photos (per class: blight 92.6 %, frogeye 95.6 %, healthy 98.5 %, rust 91.2 %). The server routes a scan to it when the farmer's crop is soybean.
+   - **Soybean disease model:** the same frozen MobileNetV2 backbone with a new 4-class head ([server/training/train_crop_disease.py](server/training/train_crop_disease.py)). It scores **94.5 %** on 272 held-out test photos (per class: blight 92.6 %, frogeye 95.6 %, healthy 98.5 %, rust 91.2 %). The server routes a scan to it when the farmer's crop is soybean.
+   - **Wheat disease model:** same approach, 3 classes (healthy, septoria, stripe rust). **91.8 %** on 61 held-out photos (healthy 86.7 %, septoria 100 %, stripe rust 90.3 %). The test set is small, so treat this as a rough figure; the dataset's own paper reports 90 % with MobileNet.
    - **Pest detector:** YOLOv8 (10 classes), exported to ONNX and run with onnxruntime, with our own YOLOv8 decode and NMS. We checked it against Ultralytics' own NMS and it gives the same detections.
 3. **Decision Engine** (pure Kotlin, on device): combines sensor readings, model outputs and the rain outlook using explicit agronomic thresholds into a `DecisionOutput` (action + risk level + reasons). Fully unit-tested.
 4. **Explanation layer:** a local LLM through Ollama (`gemma3:4b` by default; one model per language can be set in `server/.env`), or Gemma 3 1B on the device. It rewrites the `DecisionOutput` in the farmer's language and cannot override it. Cloud Gemini is an opt-in fallback that is off by default.
@@ -95,7 +96,7 @@ server/                   FastAPI backend
   app/routers/            /v1/predict/{risk-fusion,disease,pest}, /v1/weather, /v1/market, /v1/chat, /v1/local-llm, /v1/ivr, /v1/irrigation
   app/services/           model inference + external data providers
   models/                 trained model files (risk .pkl, pest .onnx/.pt)
-  training/               model training scripts (soybean disease)
+  training/               model training scripts (soybean and wheat disease)
   tests/                  pytest suite
 firmware/                 ESP32 pump controller sketch + wiring/safety guide
 start-krishinirnay.ps1    one-command launcher (backend + Ollama + phone link watchdog)
@@ -156,6 +157,7 @@ As required by the rule book (§3, §4.2), these are all the external resources 
 |---|---|---|
 | **PlantVillage** (Hughes & Salathé, 2015) | Training the leaf-disease CNN (23 of its classes) | https://github.com/spMohanty/PlantVillage-Dataset |
 | **Soybean leaf diseases** (Hugging Face `anandvermagmailcom/soybean-leaf-diseases`; no license stated on the dataset card) | Training the soybean disease head | https://huggingface.co/datasets/anandvermagmailcom/soybean-leaf-diseases |
+| **Wheat leaf dataset, Ethiopia** (Mendeley `wgd66f8n6h`, via AgML / Hugging Face, CC-BY-4.0) | Training the wheat disease head | https://huggingface.co/datasets/InriaXagriscienceFM/bread_wheat_wheat_leaf_ethiopia_stripe_rust_classification |
 | **IP102** (Wu et al., CVPR 2019) — 10-class subset | Training the pest YOLOv8 model | https://github.com/xpwu95/IP102 |
 | **Kaggle smart-irrigation dataset** (`crop_ID`, `soil_type`, `Seedling_Stage`, `MOI`, `temp`, `humidity`) | Training the agricultural risk model | Kaggle <!-- TODO: exact dataset link --> |
 | Ultralytics YOLOv8 (pre-trained weights) | Base model for the pest detector | https://github.com/ultralytics/ultralytics |
@@ -194,5 +196,5 @@ Pre-trained models and public datasets were *starting points*. What we built:
 - **On-device LLM file** (Gemma 3 1B, ~529 MB) is not committed, because of its size and Google's license terms. See `server/models/on_device/README.md`.
 - **Pump hardware:** the firmware is flashed and the app controls are built and tested in software, but the relay + pump run and the wet-soil calibration have not been tested on real hardware yet.
 - **Pest model:** 10 IP102 classes only; it can confuse similar-looking species.
-- **Wheat** has no disease model yet (no suitable open classification dataset was used); wheat scans go to the 23-class model.
+- **Wheat model** was trained on only 407 photos from Ethiopian fields and knows 3 classes; other wheat diseases (e.g. leaf/brown rust, powdery mildew) will be forced into one of them.
 - **Next steps:** field trials with farmer feedback; more crops in the disease model; per-IP rate limiting on the server.

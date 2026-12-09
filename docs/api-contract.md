@@ -21,7 +21,7 @@ No auth required.
 ### `POST /v1/predict/disease`
 `multipart/form-data`, field name `image`, plus an optional text field `crop` (the farmer's primary crop). Server rejects anything above **5MB** with `413`. Client (`CropHealthViewModel`) downscales to ~1024px long edge / JPEG quality ~80 before upload — see architecture notes on the rural-bandwidth loophole.
 
-`crop` picks the model: `Soybean` (also `soyabean`, `soya`, `सोयाबीन`, any case/spacing) goes to the 4-class soybean model (`soybean-disease-v1`); anything else, or no `crop`, goes to the 23-class model (`disease-v1`).
+`crop` picks the model: `Soybean` (also `soyabean`, `soya`, `सोयाबीन`, any case/spacing) goes to the 4-class soybean model (`soybean-disease-v1`); `Wheat` (also `gehu`, `gehun`, `गेहूं`, `गहू`) goes to the 3-class wheat model (`wheat-disease-v1`); anything else, or no `crop`, goes to the 23-class model (`disease-v1`).
 
 Success — `200`:
 ```json

@@ -86,9 +86,18 @@ def test_common_soybean_spellings_also_reach_the_soybean_model():
         assert body["model_version"] == "soybean-disease-v1", crop
 
 
+def test_a_wheat_farmers_photo_goes_to_the_wheat_model():
+    files = {"image": ("leaf.jpg", _leaf_jpeg(), "image/jpeg")}
+    for crop in ("Wheat", "gehu", "गेहूं"):
+        body = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files, data={"crop": crop}).json()
+        assert body["model_version"] == "wheat-disease-v1", crop
+        assert body["crop"] == "Wheat"
+        assert all(p["class"].startswith("Wheat_") for p in body["top_predictions"])
+
+
 def test_other_or_missing_crops_keep_the_original_23_class_model():
     files = {"image": ("leaf.jpg", _leaf_jpeg(), "image/jpeg")}
-    for data in ({}, {"crop": "Tomato"}, {"crop": "Wheat"}):
+    for data in ({}, {"crop": "Tomato"}, {"crop": "Rice"}):
         body = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files, data=data).json()
         assert body["model_version"] == "disease-v1"
         assert not body["crop"] == "Soybean"

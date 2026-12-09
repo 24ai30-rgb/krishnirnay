@@ -1,0 +1,16 @@
+{
+  "classes": [
+    "Wheat_healthy",
+    "Wheat_septoria",
+    "Wheat_stripe_rust"
+  ],
+  "dataset": "https://huggingface.co/datasets/InriaXagriscienceFM/bread_wheat_wheat_leaf_ethiopia_stripe_rust_classification",
+  "test_images": 61,
+  "test_accuracy": 0.918,
+  "test_accuracy_per_class": {
+    "Wheat_healthy": 0.8667,
+    "Wheat_septoria": 1.0,
+    "Wheat_stripe_rust": 0.9032
+  },
+  "tflite_vs_keras_max_abs_diff": 4.172325134277344e-06
+}

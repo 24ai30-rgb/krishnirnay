@@ -344,6 +344,7 @@ async def lifespan(app: FastAPI):
     app.state.models_loaded = [
         "disease-v1",
         "soybean-disease-v1",
+        "wheat-disease-v1",
         "agricultural-risk-v1",
     ]
 

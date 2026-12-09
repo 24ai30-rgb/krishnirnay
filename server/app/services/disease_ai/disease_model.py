@@ -75,27 +75,33 @@ print("[OK] Disease model loaded successfully.")
 # The 23-class model has never seen these crops, so a photo of them would always
 # get a wrong apple/tomato/... answer. Each crop model reuses the 23-class
 # model's frozen leaf backbone with its own head — see
-# training/train_soybean_disease.py and soybean_disease_model.json (test accuracy).
+# training/train_crop_disease.py and <crop>_disease_model.json (test accuracy).
 
-SOYBEAN_MODEL_PATH = BASE_DIR / "soybean_disease_model.tflite"
-SOYBEAN_CLASS_NAMES = [
-    "Soybean_bacterial_blight",
-    "Soybean_frogeye_leaf_spot",
-    "Soybean_healthy",
-    "Soybean_rust",
-]
+# crop -> spellings farmers type (crop is free text from onboarding), class names.
+CROP_MODELS = {
+    "soybean": (
+        {"soybean", "soyabean", "soya", "सोयाबीन"},
+        ["Soybean_bacterial_blight", "Soybean_frogeye_leaf_spot", "Soybean_healthy", "Soybean_rust"],
+    ),
+    "wheat": (
+        {"wheat", "gehu", "gehun", "gahu", "गेहूं", "गेहूँ", "गेहू", "गहू"},
+        ["Wheat_healthy", "Wheat_septoria", "Wheat_stripe_rust"],
+    ),
+}
 
-_soybean_interpreter = Interpreter(model_path=str(SOYBEAN_MODEL_PATH))
-_soybean_interpreter.allocate_tensors()
-
-print("[OK] Soybean disease model loaded successfully.")
+_crop_interpreters = {}
+for _crop in CROP_MODELS:
+    _crop_interpreters[_crop] = Interpreter(model_path=str(BASE_DIR / f"{_crop}_disease_model.tflite"))
+    _crop_interpreters[_crop].allocate_tensors()
+    print(f"[OK] {_crop} disease model loaded successfully.")
 
 
 def _model_for(crop: str | None):
     """(interpreter, class names, model version) to use for a photo of `crop`."""
-    # Crop is free text from onboarding: accept the spellings farmers actually type.
-    if (crop or "").lower().replace(" ", "") in {"soybean", "soyabean", "soya", "सोयाबीन"}:
-        return _soybean_interpreter, SOYBEAN_CLASS_NAMES, "soybean-disease-v1"
+    typed = (crop or "").lower().replace(" ", "")
+    for name, (spellings, class_names) in CROP_MODELS.items():
+        if typed in spellings:
+            return _crop_interpreters[name], class_names, f"{name}-disease-v1"
     return _interpreter, CLASS_NAMES, "disease-v1"
 
 
