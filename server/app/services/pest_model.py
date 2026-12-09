@@ -158,7 +158,7 @@ def predict_pests(image_bytes: bytes) -> dict:
 
     return {
         "model": "YOLOv8",
-        "model_version": "pest-v1",
+        "model_version": "pest-v2",  # YOLOv8s retrain, see models/pest_model.json
         "detected": len(detections) > 0,
         "count": len(detections),
         "top_detection": top_detection,

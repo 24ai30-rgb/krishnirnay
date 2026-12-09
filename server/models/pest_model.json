@@ -1,0 +1,41 @@
+{
+  "base_model": "yolov8s.pt",
+  "epochs_requested": 100,
+  "dataset": "IP102 10-class subset (army_worm ... corn_borer), YOLO format",
+  "new": {
+    "test_mAP50": 0.7958,
+    "test_mAP50_95": 0.4889,
+    "test_precision": 0.8283,
+    "test_recall": 0.7165,
+    "test_mAP50_per_class": {
+      "army_worm": 0.8076,
+      "cicadella_viridis": 0.9607,
+      "rice_shell_pest": 0.7795,
+      "mole_cricket": 0.8725,
+      "red_spider": 0.9257,
+      "cabbage_army_worm": 0.9,
+      "beet_fly": 0.9454,
+      "alfalfa_plant_bug": 0.8215,
+      "peach_borer": 0.176,
+      "corn_borer": 0.7687
+    }
+  },
+  "replaced_model": {
+    "test_mAP50": 0.7849,
+    "test_mAP50_95": 0.4851,
+    "test_precision": 0.7122,
+    "test_recall": 0.7279,
+    "test_mAP50_per_class": {
+      "army_worm": 0.8012,
+      "cicadella_viridis": 0.9501,
+      "rice_shell_pest": 0.7745,
+      "mole_cricket": 0.9085,
+      "red_spider": 0.8851,
+      "cabbage_army_worm": 0.8875,
+      "beet_fly": 0.9619,
+      "alfalfa_plant_bug": 0.7594,
+      "peach_borer": 0.1285,
+      "corn_borer": 0.7923
+    }
+  }
+}
