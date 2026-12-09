@@ -277,7 +277,7 @@ private fun DashboardContent(
                         QuickActionTile(Icons.Rounded.Agriculture, strings.dashboardQaFarmSetup, onNavigateToFarmSetup, Modifier.weight(1f), tint = KrishiTheme.colors.riskUnknown)
                     }
                     KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIrrigation) {
-                        Text("Irrigation Pump Control", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(strings.irrigationDashboardCard, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     }
                     KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIvrDemo) {
                         Text("Farmer Voice Helpline (IVR DEMO)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)

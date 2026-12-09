@@ -21,15 +21,24 @@ import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.Response
 
 private const val POLL_INTERVAL_MS = 1_500L
-private const val SERVER_UNREACHABLE =
-    "Can't reach the KrishiNirnay server. Check that the backend is running on the laptop and this phone is connected to it."
+
+/** What went wrong, as a type — the screen turns it into the farmer's language. */
+sealed interface IrrigationError {
+    data object Unreachable : IrrigationError
+    data object Esp32Offline : IrrigationError
+    data class InvalidSettings(val problem: SettingsProblem) : IrrigationError
+    /** Anything else the server refused; [message] is the server's own text when it sent one. */
+    data class Server(val message: String?, val httpCode: Int) : IrrigationError
+}
+
+enum class SettingsProblem { MISSING, PERCENT_RANGE, ORDER, RUNTIME_RANGE, COOLDOWN_RANGE }
 
 data class IrrigationUiState(
     val loading: Boolean = true,
     val state: IrrigationStateDto? = null,
-    val serverError: String? = null,
+    val serverUnreachable: Boolean = false,
     val sending: Boolean = false,
-    val commandError: String? = null,
+    val commandError: IrrigationError? = null,
 ) {
     val device: IrrigationDeviceDto? get() = state?.device
     val online: Boolean get() = device?.online == true
@@ -76,9 +85,9 @@ class IrrigationViewModel @Inject constructor(
     fun calibrateWet() = send(IrrigationCommandRequestDto(action = "calibrate_wet"))
 
     fun saveSettings(dry: String, target: String, maxRuntime: String, cooldown: String) {
-        val error = validateSettings(dry, target, maxRuntime, cooldown)
-        if (error != null) {
-            _uiState.update { it.copy(commandError = error) }
+        val problem = validateSettings(dry, target, maxRuntime, cooldown)
+        if (problem != null) {
+            _uiState.update { it.copy(commandError = IrrigationError.InvalidSettings(problem)) }
             return
         }
         send(
@@ -94,16 +103,16 @@ class IrrigationViewModel @Inject constructor(
 
     private suspend fun refresh() {
         runCatching { api.getState() }
-            .onSuccess { state -> _uiState.update { it.copy(loading = false, state = state, serverError = null) } }
-            .onFailure { _uiState.update { it.copy(loading = false, serverError = SERVER_UNREACHABLE) } }
+            .onSuccess { state -> _uiState.update { it.copy(loading = false, state = state, serverUnreachable = false) } }
+            .onFailure { _uiState.update { it.copy(loading = false, serverUnreachable = true) } }
     }
 
     private fun send(request: IrrigationCommandRequestDto) {
         viewModelScope.launch {
             _uiState.update { it.copy(sending = true, commandError = null) }
             val error = runCatching { api.sendCommand(request) }.fold(
-                onSuccess = { response -> if (response.isSuccessful) null else response.serverMessage(json) },
-                onFailure = { SERVER_UNREACHABLE },
+                onSuccess = { response -> if (response.isSuccessful) null else response.toIrrigationError(json) },
+                onFailure = { IrrigationError.Unreachable },
             )
             _uiState.update { it.copy(sending = false, commandError = error) }
             refresh()
@@ -112,26 +121,24 @@ class IrrigationViewModel @Inject constructor(
 }
 
 /** Same limits the ESP32 enforces; checked here only to give a clear message before sending. */
-internal fun validateSettings(dry: String, target: String, maxRuntime: String, cooldown: String): String? {
+internal fun validateSettings(dry: String, target: String, maxRuntime: String, cooldown: String): SettingsProblem? {
     val dryPct = dry.toDoubleOrNull()
     val targetPct = target.toDoubleOrNull()
     val runtime = maxRuntime.toIntOrNull()
     val cooldownS = cooldown.toIntOrNull()
-    if (dryPct == null || targetPct == null || runtime == null || cooldownS == null) {
-        return "Enter a number in every settings box."
-    }
+    if (dryPct == null || targetPct == null || runtime == null || cooldownS == null) return SettingsProblem.MISSING
     return when {
-        dryPct !in 0.0..100.0 || targetPct !in 0.0..100.0 -> "Moisture levels must be between 0 and 100%."
-        dryPct >= targetPct -> "\"Start watering below\" must be lower than \"Stop watering at\"."
-        runtime !in 1..600 -> "Max pump run time must be 1 to 600 seconds."
-        cooldownS !in 0..3600 -> "Cooldown must be 0 to 3600 seconds."
+        dryPct !in 0.0..100.0 || targetPct !in 0.0..100.0 -> SettingsProblem.PERCENT_RANGE
+        dryPct >= targetPct -> SettingsProblem.ORDER
+        runtime !in 1..600 -> SettingsProblem.RUNTIME_RANGE
+        cooldownS !in 0..3600 -> SettingsProblem.COOLDOWN_RANGE
         else -> null
     }
 }
 
-/** The server's `{"detail": {"message": ...}}`, which is written for the farmer. */
-internal fun Response<*>.serverMessage(json: Json): String =
-    runCatching {
-        json.parseToJsonElement(errorBody()!!.string())
-            .jsonObject["detail"]!!.jsonObject["message"]!!.jsonPrimitive.content
-    }.getOrElse { "The server refused the command (HTTP ${code()})." }
+/** Reads the server's `{"detail": {"error": ..., "message": ...}}`; "esp32_offline" gets its own translated text. */
+internal fun Response<*>.toIrrigationError(json: Json): IrrigationError {
+    val detail = runCatching { json.parseToJsonElement(errorBody()!!.string()).jsonObject["detail"]!!.jsonObject }.getOrNull()
+    if (detail?.get("error")?.jsonPrimitive?.content == "esp32_offline") return IrrigationError.Esp32Offline
+    return IrrigationError.Server(detail?.get("message")?.jsonPrimitive?.content, code())
+}

@@ -1,5 +1,8 @@
 package com.krishinirnay.feature.irrigation
 
+import com.krishinirnay.core.designsystem.strings.EnglishStrings
+import com.krishinirnay.core.designsystem.strings.HindiStrings
+import com.krishinirnay.core.designsystem.strings.MarathiStrings
 import com.krishinirnay.core.network.dto.IrrigationDeviceDto
 import com.krishinirnay.core.network.dto.IrrigationStateDto
 import kotlinx.serialization.json.Json
@@ -34,15 +37,15 @@ class IrrigationViewModelTest {
     @Test
     fun `settings are checked against the same limits the ESP32 enforces`() {
         assertNull(validateSettings("35", "55", "10", "60"))
-        assertEquals("Enter a number in every settings box.", validateSettings("35", "", "10", "60"))
-        assertEquals("\"Start watering below\" must be lower than \"Stop watering at\".", validateSettings("55", "35", "10", "60"))
-        assertEquals("Moisture levels must be between 0 and 100%.", validateSettings("35", "120", "10", "60"))
-        assertEquals("Max pump run time must be 1 to 600 seconds.", validateSettings("35", "55", "0", "60"))
-        assertEquals("Cooldown must be 0 to 3600 seconds.", validateSettings("35", "55", "10", "-1"))
+        assertEquals(SettingsProblem.MISSING, validateSettings("35", "", "10", "60"))
+        assertEquals(SettingsProblem.ORDER, validateSettings("55", "35", "10", "60"))
+        assertEquals(SettingsProblem.PERCENT_RANGE, validateSettings("35", "120", "10", "60"))
+        assertEquals(SettingsProblem.RUNTIME_RANGE, validateSettings("35", "55", "0", "60"))
+        assertEquals(SettingsProblem.COOLDOWN_RANGE, validateSettings("35", "55", "10", "-1"))
     }
 
     @Test
-    fun `the server's own explanation is shown when a command is refused`() {
+    fun `an offline ESP32 gets its own translated message, other refusals keep the server's text`() {
         val offline = Response.error<Unit>(
             503,
             """{"detail":{"error":"esp32_offline","message":"ESP32 is offline, so the command was not sent."}}"""
@@ -50,7 +53,22 @@ class IrrigationViewModelTest {
         )
         val validation = Response.error<Unit>(422, """{"detail":[{"msg":"bad"}]}""".toResponseBody("application/json".toMediaType()))
 
-        assertEquals("ESP32 is offline, so the command was not sent.", offline.serverMessage(Json))
-        assertEquals("The server refused the command (HTTP 422).", validation.serverMessage(Json))
+        assertEquals(IrrigationError.Esp32Offline, offline.toIrrigationError(Json))
+        assertEquals(IrrigationError.Server(message = null, httpCode = 422), validation.toIrrigationError(Json))
+    }
+
+    @Test
+    fun `every pump-screen text exists in English, Hindi and Marathi and their placeholders match`() {
+        val placeholders = Regex("%(\\.\\d+)?[sdf]")
+        val fields = EnglishStrings::class.java.declaredFields.filter { it.name.startsWith("irrigation") }.onEach { it.isAccessible = true }
+        assertTrue(fields.size > 50)
+        for (field in fields) {
+            val en = field.get(EnglishStrings) as String
+            for (other in listOf(HindiStrings, MarathiStrings)) {
+                val text = field.get(other) as String
+                assertTrue("${field.name} is missing a translation", text.isNotBlank())
+                assertEquals("${field.name}: placeholders differ", placeholders.findAll(en).map { it.value }.toList(), placeholders.findAll(text).map { it.value }.toList())
+            }
+        }
     }
 }

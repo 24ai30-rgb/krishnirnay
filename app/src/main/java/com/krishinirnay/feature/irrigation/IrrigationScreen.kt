@@ -57,6 +57,8 @@ import kotlin.math.roundToInt
  * Pump control for the ESP32 irrigation controller (firmware/krishinirnay_irrigation).
  * Every safety rule — max runtime, cooldown, sensor faults, AUTO hysteresis —
  * runs on the ESP32; this screen only shows what it reports and sends commands.
+ * Texts come from [AppStrings] (EN/HI/MR); messages the ESP32/server write
+ * themselves (fault details, activity log) stay as sent.
  */
 @Composable
 fun IrrigationScreen(
@@ -65,20 +67,20 @@ fun IrrigationScreen(
     viewModel: IrrigationViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    val strings = LocalAppStrings.current
+    val s = LocalAppStrings.current
     val device = ui.device
 
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { DrillDownTopBar(title = "Irrigation Pump", onBack = onBack) },
+        topBar = { DrillDownTopBar(title = s.irrigationTitle, onBack = onBack) },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { ConnectionBanner(ui) }
+            item { ConnectionBanner(ui, s) }
             item {
                 // Never disabled: even when it can't reach the ESP32, pressing it
                 // explains how to stop the pump by hand.
@@ -88,37 +90,34 @@ fun IrrigationScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 ) {
-                    Text("EMERGENCY STOP", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(s.irrigationEmergencyStop, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
-            item { CommandFeedback(ui) }
+            item { CommandFeedback(ui, s) }
             // Always shown, so the Manual/Automatic controls are visible before the
             // ESP32 connects; they stay disabled until it does (nothing could confirm them).
-            item { SoilCard(device) }
-            item { PumpCard(ui, device, ui.state?.last_pump_on_at, strings, viewModel) }
-            item { SettingsCard(device, ui.settingsEnabled, viewModel::saveSettings) }
-            item { CalibrationCard(device, ui.settingsEnabled, viewModel::calibrateDry, viewModel::calibrateWet) }
+            item { SoilCard(device, s) }
+            item { PumpCard(ui, device, ui.state?.last_pump_on_at, s, viewModel) }
+            item { SettingsCard(device, ui.settingsEnabled, s, viewModel::saveSettings) }
+            item { CalibrationCard(device, ui.settingsEnabled, s, viewModel::calibrateDry, viewModel::calibrateWet) }
             val events = ui.state?.events.orEmpty()
             if (events.isNotEmpty()) {
-                item { SectionHeader("Irrigation activity") }
-                items(events) { event -> EventRow(event, strings) }
+                item { SectionHeader(s.irrigationActivity) }
+                items(events) { event -> EventRow(event, s) }
             }
         }
     }
 }
 
 @Composable
-private fun ConnectionBanner(ui: IrrigationUiState) {
+private fun ConnectionBanner(ui: IrrigationUiState, s: AppStrings) {
     val device = ui.device
     val (text, isProblem) = when {
-        ui.serverError != null -> ui.serverError to true
-        ui.loading -> "Connecting to the server…" to false
-        device == null -> "ESP32 not connected yet. Power it on and make sure it is on the same Wi-Fi as the laptop." to true
-        !device.online ->
-            "ESP32 offline — last report ${device.last_seen_s.roundToInt()} s ago, so commands can't reach it. " +
-                "Automatic mode keeps running on the ESP32 itself. To stop the pump now, press the BOOT button " +
-                "on the ESP32 or unplug the pump supply." to true
-        else -> "ESP32 connected" to false
+        ui.serverUnreachable -> s.irrigationErrUnreachable to true
+        ui.loading -> s.irrigationConnecting to false
+        device == null -> s.irrigationNotConnected to true
+        !device.online -> s.irrigationOfflineTemplate.format(device.last_seen_s.roundToInt()) to true
+        else -> s.irrigationConnected to false
     }
     val color = if (isProblem) MaterialTheme.colorScheme.error else KrishiTheme.colors.riskLow
     Row(
@@ -135,17 +134,18 @@ private fun ConnectionBanner(ui: IrrigationUiState) {
 }
 
 @Composable
-private fun CommandFeedback(ui: IrrigationUiState) {
+private fun CommandFeedback(ui: IrrigationUiState, s: AppStrings) {
     val error = ui.commandError
     val command = ui.state?.command
     val (text, isProblem) = when {
-        error != null -> error to true
-        ui.sending -> "Sending…" to false
+        error != null -> error.text(s) to true
+        ui.sending -> s.irrigationSending to false
         command == null -> return
-        command.state == "pending" -> "Waiting for the ESP32 to confirm ${command.label()}…" to false
-        command.state == "acked" -> "ESP32 confirmed: ${command.label()}" to false
-        command.state == "rejected" -> "ESP32 refused ${command.label()}: ${command.result.orEmpty().removePrefix("rejected: ")}" to true
-        else -> "ESP32 did not confirm ${command.label()} in time. Check its connection." to true
+        command.state == "pending" -> s.irrigationWaitingTemplate.format(command.label(s)) to false
+        command.state == "acked" -> s.irrigationConfirmedTemplate.format(command.label(s)) to false
+        command.state == "rejected" ->
+            s.irrigationRefusedTemplate.format(command.label(s), command.result.orEmpty().removePrefix("rejected: ")) to true
+        else -> s.irrigationNotConfirmedTemplate.format(command.label(s)) to true
     }
     Text(
         text,
@@ -154,22 +154,35 @@ private fun CommandFeedback(ui: IrrigationUiState) {
     )
 }
 
-private fun IrrigationCommandDto.label(): String = when (action) {
-    "pump_on" -> "Pump ON"
-    "pump_off" -> "Pump OFF"
-    "stop" -> "Emergency STOP"
-    "set_mode" -> "the mode change"
-    "set_config" -> "the new settings"
-    "calibrate_dry" -> "DRY calibration"
-    "calibrate_wet" -> "WET calibration"
+private fun IrrigationError.text(s: AppStrings): String = when (this) {
+    IrrigationError.Unreachable -> s.irrigationErrUnreachable
+    IrrigationError.Esp32Offline -> s.irrigationErrEsp32Offline
+    is IrrigationError.InvalidSettings -> when (problem) {
+        SettingsProblem.MISSING -> s.irrigationErrFillAll
+        SettingsProblem.PERCENT_RANGE -> s.irrigationErrPctRange
+        SettingsProblem.ORDER -> s.irrigationErrOrder
+        SettingsProblem.RUNTIME_RANGE -> s.irrigationErrRuntime
+        SettingsProblem.COOLDOWN_RANGE -> s.irrigationErrCooldown
+    }
+    is IrrigationError.Server -> message ?: s.irrigationErrServerTemplate.format(httpCode)
+}
+
+private fun IrrigationCommandDto.label(s: AppStrings): String = when (action) {
+    "pump_on" -> s.irrigationCmdPumpOn
+    "pump_off" -> s.irrigationCmdPumpOff
+    "stop" -> s.irrigationCmdStop
+    "set_mode" -> s.irrigationCmdMode
+    "set_config" -> s.irrigationCmdSettings
+    "calibrate_dry" -> s.irrigationCmdCalDry
+    "calibrate_wet" -> s.irrigationCmdCalWet
     else -> action
 }
 
 @Composable
-private fun SoilCard(device: IrrigationDeviceDto?) {
+private fun SoilCard(device: IrrigationDeviceDto?, s: AppStrings) {
     val c = KrishiTheme.colors
     KnCard(modifier = Modifier.fillMaxWidth()) {
-        Text("Soil moisture", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(s.soilMoisture, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 device?.moisture_pct?.let { "${it.roundToInt()}%" } ?: "—",
@@ -178,27 +191,25 @@ private fun SoilCard(device: IrrigationDeviceDto?) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.size(12.dp))
-            device?.soil_status?.let { status ->
-                Pill(status, if (status == "DRY") c.riskHigh else if (status == "NEEDS WATER") c.riskMedium else c.riskLow)
+            when (device?.soil_status) {
+                "DRY" -> Pill(s.irrigationSoilDry, c.riskHigh)
+                "NEEDS WATER" -> Pill(s.irrigationSoilNeedsWater, c.riskMedium)
+                "MOIST" -> Pill(s.irrigationSoilMoist, c.riskLow)
             }
         }
-        Text("Raw sensor value: ${device?.raw ?: "—"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(s.irrigationRawTemplate.format(device?.raw?.toString() ?: "—"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (device == null) {
-            Text("Readings appear here once the ESP32 connects.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(s.irrigationReadingsPending, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (!device.online) {
-            Text("Last known values (ESP32 offline)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(s.irrigationLastKnown, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         device?.sensor_fault?.let {
             Spacer(Modifier.size(6.dp))
-            Text("Sensor fault: $it. The pump is kept OFF.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            Text(s.irrigationSensorFaultTemplate.format(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
         if (device != null && !device.calibrated && device.sensor_fault == null) {
             Spacer(Modifier.size(6.dp))
-            Text(
-                "Not calibrated yet. Moisture % and Automatic mode need calibration (see below).",
-                style = MaterialTheme.typography.bodyMedium,
-                color = c.riskMedium,
-            )
+            Text(s.irrigationNotCalibrated, style = MaterialTheme.typography.bodyMedium, color = c.riskMedium)
         }
     }
 }
@@ -208,46 +219,41 @@ private fun PumpCard(
     ui: IrrigationUiState,
     device: IrrigationDeviceDto?,
     lastPumpOnAt: Double?,
-    strings: AppStrings,
+    s: AppStrings,
     viewModel: IrrigationViewModel,
 ) {
     val isAuto = device?.mode == "AUTO"
     KnCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Pump", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            if (device != null) Pill(if (isAuto) "AUTOMATIC" else "MANUAL", MaterialTheme.colorScheme.primary)
+            Text(s.irrigationPump, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            if (device != null) Pill(if (isAuto) s.irrigationModeAuto else s.irrigationModeManual, MaterialTheme.colorScheme.primary)
         }
         Text(
-            when { device == null -> "—"; device.pump_on -> "ON"; else -> "OFF" },
+            when { device == null -> "—"; device.pump_on -> s.irrigationOn; else -> s.irrigationOff },
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
             color = if (device?.pump_on == true) KrishiTheme.colors.info else MaterialTheme.colorScheme.onSurface,
         )
         val detail = when {
-            device == null -> "Pump status appears here once the ESP32 connects."
+            device == null -> s.irrigationPumpPending
             device.pump_on ->
-                "Running for ${device.pump_on_for_s.roundToInt()} s (${device.pump_reason ?: "unknown reason"}). " +
-                    "Stops by itself after ${device.max_runtime_s} s at most."
-            lastPumpOnAt == null -> "Not watered yet."
-            else -> "Last watered " + Instant.ofEpochMilli((lastPumpOnAt * 1000).toLong()).toRelativeLabel(strings) +
-                (device.last_run_s?.let { " · ran ${"%.1f".format(it)} s (${device.last_stop_reason ?: "?"})" } ?: "")
+                s.irrigationRunningTemplate.format(device.pump_on_for_s.roundToInt(), device.pump_reason ?: "?", device.max_runtime_s)
+            lastPumpOnAt == null -> s.irrigationNotWatered
+            else -> s.irrigationLastWateredTemplate.format(Instant.ofEpochMilli((lastPumpOnAt * 1000).toLong()).toRelativeLabel(s)) +
+                (device.last_run_s?.let { s.irrigationLastRunTemplate.format(it, device.last_stop_reason ?: "?") } ?: "")
         }
         Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (device != null && !device.pump_on && device.cooldown_left_s > 0) {
-            Text(
-                "Cooldown: ${device.cooldown_left_s} s before Automatic mode can water again.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(s.irrigationCooldownTemplate.format(device.cooldown_left_s), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Spacer(Modifier.size(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Automatic mode", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(s.irrigationAutoMode, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                 Text(
-                    device?.let { "Waters below ${it.dry_threshold.clean()}%, stops at ${it.target_threshold.clean()}%" }
-                        ?: "Waters by itself when the soil gets dry",
+                    device?.let { s.irrigationAutoRangeTemplate.format(it.dry_threshold.clean(), it.target_threshold.clean()) }
+                        ?: s.irrigationAutoGeneric,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -266,7 +272,7 @@ private fun PumpCard(
                 contentPadding = PaddingValues(8.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             ) {
-                Text("Pump ON", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text(s.irrigationCmdPumpOn, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
             OutlinedButton(
                 onClick = viewModel::pumpOff,
@@ -275,27 +281,19 @@ private fun PumpCard(
                 contentPadding = PaddingValues(8.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
             ) {
-                Text("Pump OFF", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text(s.irrigationCmdPumpOff, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
         }
         if (!ui.online) {
-            Text(
-                "Manual and Automatic controls unlock as soon as the ESP32 is connected.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(s.irrigationControlsLocked, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (isAuto) {
-            Text(
-                "Manual buttons are off in Automatic mode. Use EMERGENCY STOP to stop the pump now.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(s.irrigationManualOffInAuto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun SettingsCard(device: IrrigationDeviceDto?, enabled: Boolean, onSave: (String, String, String, String) -> Unit) {
+private fun SettingsCard(device: IrrigationDeviceDto?, enabled: Boolean, s: AppStrings, onSave: (String, String, String, String) -> Unit) {
     // Keyed on the ESP32's value: typing survives polling; a confirmed save refreshes the box.
     // Empty until the ESP32 reports its own saved settings — never a guessed default.
     var dry by rememberSaveable(device?.dry_threshold) { mutableStateOf(device?.dry_threshold?.clean().orEmpty()) }
@@ -304,19 +302,15 @@ private fun SettingsCard(device: IrrigationDeviceDto?, enabled: Boolean, onSave:
     var cooldown by rememberSaveable(device?.cooldown_s) { mutableStateOf(device?.cooldown_s?.toString().orEmpty()) }
 
     KnCard(modifier = Modifier.fillMaxWidth()) {
-        Text("Watering settings", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        Text(
-            "Saved on the ESP32, so they keep working without the app.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        NumberField("Start watering below (%)", dry) { dry = it }
-        NumberField("Stop watering at (%)", target) { target = it }
-        NumberField("Max pump run time (seconds)", maxRun) { maxRun = it }
-        NumberField("Cooldown between waterings (seconds)", cooldown) { cooldown = it }
+        Text(s.irrigationSettingsTitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(s.irrigationSettingsNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        NumberField(s.irrigationStartBelow, dry) { dry = it }
+        NumberField(s.irrigationStopAt, target) { target = it }
+        NumberField(s.irrigationMaxRun, maxRun) { maxRun = it }
+        NumberField(s.irrigationCooldownField, cooldown) { cooldown = it }
         Spacer(Modifier.size(8.dp))
         OutlinedButton(onClick = { onSave(dry, target, maxRun, cooldown) }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Text("Save settings")
+            Text(s.irrigationSaveSettings)
         }
     }
 }
@@ -334,34 +328,35 @@ private fun NumberField(label: String, value: String, onValueChange: (String) ->
 }
 
 @Composable
-private fun CalibrationCard(device: IrrigationDeviceDto?, enabled: Boolean, onDry: () -> Unit, onWet: () -> Unit) {
+private fun CalibrationCard(device: IrrigationDeviceDto?, enabled: Boolean, s: AppStrings, onDry: () -> Unit, onWet: () -> Unit) {
     KnCard(modifier = Modifier.fillMaxWidth()) {
-        Text("Sensor calibration", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(s.irrigationCalibrationTitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "1. Put the sensor in dry soil, wait 10 seconds, tap Save as DRY.\n" +
-                "2. Water that soil well, wait 10 seconds, tap Save as WET.\n" +
-                "Current reading: ${device?.raw ?: "—"}",
+            s.irrigationCalibrationStepsTemplate.format(device?.raw?.toString() ?: "—"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            "Saved: DRY = ${device?.cal_dry ?: "not set"}, WET = ${device?.cal_wet ?: "not set"}",
+            s.irrigationCalibrationSavedTemplate.format(
+                device?.cal_dry?.toString() ?: s.irrigationNotSet,
+                device?.cal_wet?.toString() ?: s.irrigationNotSet,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onDry, enabled = enabled, modifier = Modifier.weight(1f)) { Text("Save as DRY") }
-            OutlinedButton(onClick = onWet, enabled = enabled, modifier = Modifier.weight(1f)) { Text("Save as WET") }
+            OutlinedButton(onClick = onDry, enabled = enabled, modifier = Modifier.weight(1f)) { Text(s.irrigationSaveDry) }
+            OutlinedButton(onClick = onWet, enabled = enabled, modifier = Modifier.weight(1f)) { Text(s.irrigationSaveWet) }
         }
     }
 }
 
 @Composable
-private fun EventRow(event: IrrigationEventDto, strings: AppStrings) {
+private fun EventRow(event: IrrigationEventDto, s: AppStrings) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
-            Instant.ofEpochMilli((event.ts * 1000).toLong()).toRelativeLabel(strings),
+            Instant.ofEpochMilli((event.ts * 1000).toLong()).toRelativeLabel(s),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(88.dp),
