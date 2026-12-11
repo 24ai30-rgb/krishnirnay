@@ -70,6 +70,7 @@ import com.krishinirnay.core.data.model.MarketMatchLevel
 import com.krishinirnay.core.data.model.MarketTrend
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.model.matchLevel
+import com.krishinirnay.core.decision.RecommendationOutcome
 import com.krishinirnay.core.designsystem.components.EqualGrid
 import com.krishinirnay.core.designsystem.components.GaugeFormat
 import com.krishinirnay.core.designsystem.components.HeroCard
@@ -105,7 +106,10 @@ import com.krishinirnay.feature.field.CardHead
 import com.krishinirnay.feature.field.FieldCareCards
 import com.krishinirnay.feature.followup.FollowUpCard
 import com.krishinirnay.feature.howitworks.HowItWorksDialog
+import com.krishinirnay.feature.pump.PumpCard
+import com.krishinirnay.feature.savings.SavingsCard
 import com.krishinirnay.feature.server.ServerBanner
+import com.krishinirnay.navigation.Destination
 import kotlin.math.roundToInt
 
 @Composable
@@ -120,7 +124,8 @@ fun DashboardScreen(
     onNavigateToMonitoring: () -> Unit,
     onNavigateToSchemes: () -> Unit,
     onNavigateToIvrDemo: () -> Unit,
-    onNavigateToIrrigation: () -> Unit,
+    /** Any drill-down screen; new cards use this instead of one more parameter each. */
+    onOpen: (Destination) -> Unit,
     onNavigateToCropHealth: () -> Unit,
     onNavigateToPestDetection: () -> Unit,
     onNavigateToFarmSetup: () -> Unit,
@@ -180,7 +185,7 @@ fun DashboardScreen(
             onNavigateToMonitoring = onNavigateToMonitoring,
             onNavigateToSchemes = onNavigateToSchemes,
             onNavigateToIvrDemo = onNavigateToIvrDemo,
-            onNavigateToIrrigation = onNavigateToIrrigation,
+            onOpen = onOpen,
             onNavigateToCropHealth = onNavigateToCropHealth,
             onNavigateToPestDetection = onNavigateToPestDetection,
             onRetryWeather = viewModel::retryWeather,
@@ -205,7 +210,8 @@ private fun DashboardContent(
     onNavigateToMonitoring: () -> Unit,
     onNavigateToSchemes: () -> Unit,
     onNavigateToIvrDemo: () -> Unit,
-    onNavigateToIrrigation: () -> Unit,
+    /** Any drill-down screen; new cards use this instead of one more parameter each. */
+    onOpen: (Destination) -> Unit,
     onNavigateToCropHealth: () -> Unit,
     onNavigateToPestDetection: () -> Unit,
     onRetryWeather: () -> Unit,
@@ -250,10 +256,15 @@ private fun DashboardContent(
                 )
             }
 
-            item(key = "followup") { FollowUpCard() }
+            item(key = "pump") { PumpCard(onOpen = { onOpen(Destination.Pump) }) }
+
+            item(key = "savings") { SavingsCard(onNavigateToFarmSetup, onOpenInsights = onViewFullAnalysis) }
 
             item(key = "care") {
-                FieldCareCards(onOpenFarmSetup = onNavigateToFarmSetup, onOpenCalibration = onNavigateToCalibration)
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FollowUpCard()
+                    FieldCareCards(onOpenFarmSetup = onNavigateToFarmSetup, onOpenCalibration = onNavigateToCalibration)
+                }
             }
 
             if (uiState.decision != null) {
@@ -291,13 +302,6 @@ private fun DashboardContent(
                         ),
                         columns = 4,
                     )
-                    KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIrrigation) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.size(12.dp))
-                            Text(strings.irrigationDashboardCard, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
                     KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIvrDemo) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Call, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -423,7 +427,8 @@ private fun DecisionHero(
             fontWeight = FontWeight.Bold,
             color = Color.White,
         )
-        uiState.decision?.let {
+        // "Not enough information" and "no action needed" must not stand next to each other.
+        uiState.decision?.takeIf { it.recommendation != RecommendationOutcome.NotEnoughData }?.let {
             Spacer(Modifier.size(4.dp))
             Text(strings.textFor(it.timing), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
         }

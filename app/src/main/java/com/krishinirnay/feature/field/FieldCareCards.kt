@@ -2,6 +2,8 @@ package com.krishinirnay.feature.field
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.data.model.DataSourceStatus
-import com.krishinirnay.core.designsystem.theme.KrishiTheme
 import com.krishinirnay.core.designsystem.components.KnButton
 import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
@@ -44,19 +45,24 @@ import com.krishinirnay.core.designsystem.strings.wateredToday
 import com.krishinirnay.core.designsystem.strings.wateredTodaySaved
 import com.krishinirnay.core.designsystem.strings.whatToCheck
 import com.krishinirnay.core.designsystem.strings.whatToCheckLabel
+import com.krishinirnay.core.designsystem.theme.KrishiTheme
 import com.krishinirnay.core.sensor.SensorFault
 import com.krishinirnay.core.sensor.SensorKind
 import com.krishinirnay.core.waterbalance.MissingFact
 
-/** Icon + title + optional badge + speaker: the same head on every card that gives the farmer advice. */
+/** Icon + title + badges + speaker: the same head on every card. [demo] adds "Demo data" next to the real [status]. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CardHead(icon: ImageVector, title: String, spoken: String, tint: Color = MaterialTheme.colorScheme.primary, status: DataSourceStatus? = null) {
+fun CardHead(icon: ImageVector, title: String, spoken: String, tint: Color = MaterialTheme.colorScheme.primary, status: DataSourceStatus? = null, demo: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         Spacer(Modifier.size(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            status?.let { StatusBadge(it) }
+            if (demo || status != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (demo && status != DataSourceStatus.MOCK) StatusBadge(DataSourceStatus.MOCK)
+                status?.let { StatusBadge(it) }
+            }
         }
         SpeakButton(spoken)
     }

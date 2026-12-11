@@ -1,78 +1,49 @@
-# Firebase Realtime Database schema & security rules
+# Firebase data and security rules
 
-This is the contract both the Android app (`FirebaseFieldStateRepositoryImpl`) and any future ESP32 firmware code against. Realtime Database, not Firestore.
+What the app and the pump device keep in Firebase, and who may read it. Sensor values do **not** go through Firebase: the field ESP32 sends them to the app's own server (see [api-contract.md](api-contract.md)).
 
-## Schema
+| Where | What | Used by |
+|---|---|---|
+| Realtime Database `pumps/{farmerId}` | the pump order and the pump's real state | app (`core/pump/FirebasePump.kt`), device ([firmware/esp32_pump](../firmware/esp32_pump/README.md)) |
+| Realtime Database `pumpDevices/{deviceUid}` | which farmer a pump device belongs to; set by hand in the console | security rules only |
+| Firestore `farmers/{uid}` | the farmer's profile, only with their consent | app (`FarmerCloudProfileRepository.kt`) |
+
+`farmerId` is the farmer's Firebase user id. Without a Realtime Database address in `local.properties` (`krishinirnay.rtdbUrl=…`) the app says that no pump is connected; everything else works as before.
+
+## `pumps/{farmerId}`
 
 ```
-/devices/{deviceId}/latest/
-    soilMoisture: number     # percent, 0-100
-    temperature: number      # celsius
-    humidity: number         # percent, 0-100
-    nitrogen: number|null    # ppm — Phase 2 sensor, absent on Phase 1 hardware
-    phosphorus: number|null  # ppm — Phase 2 sensor
-    potassium: number|null   # ppm — Phase 2 sensor
-    ph: number|null          # Phase 2 sensor
-    timestamp: number        # epoch millis, set by ESP32 on write
-    batteryPct: number|null
+command: "ON" | "OFF"          # app
+commandAt: number              # app, server time stamp of the last command
+mode: "MANUAL" | "AUTO"        # app; the device only sets MANUAL (stop button at the pump)
+maxRunMinutes: number          # app, 1 to 240, default 60
+waitForPower: boolean          # app: "start when power returns"; the device clears it when it starts
 
-/devices/{deviceId}/status/
-    online: boolean
-    lastSeenAt: number       # epoch millis
-
-/devices/{deviceId}/history/{pushId}/
-    ...same shape as latest/     # optional — only written if/when server-side Analytics trend
-                                   # data is needed beyond the app's in-memory session ring buffer
-
-/deviceOwners/{deviceId}: string   # uid of the owning user — used by security rules below
+state: "ON" | "OFF"            # device: what the relay really does
+startedAt: number              # device, server time stamp of the moment the relay went on
+lastSeen: number               # device, server time stamp, at least every 20 s
+power: boolean                 # device, only when a power sensor is fitted
+stopReason: string             # device: why it stopped by itself, see below
 ```
 
-Field names are intentionally flat and match `SensorReading` in the app 1:1 (`core/data/model/SensorReading.kt`) so the Firebase-backed repository implementation is a straight parse, no remapping layer.
+`stopReason` is one of `FARMER` (stop button), `MAX_TIME`, `NO_POWER`, `DEVICE_SILENT` (it lost the internet), and is missing while the pump runs.
+
+### Who decides what
+
+1. The app's `PumpRules` (pure Kotlin, unit-tested) decide when to switch. In AUTO they follow the Decision Engine's action and nothing else. No AI model or chatbot can write `command`.
+2. The device carries out an order once. `commandAt` tells orders apart, so writing `command: "ON"` again without a new `commandAt` does nothing.
+3. An order older than 60 seconds is ignored, and the app never queues an order while it is offline. So a "pump ON" can't fire late.
+4. `waitForPower: true` is the one exception: the device may start up to 24 hours later, when it has power again.
+5. The app sends OFF when `lastSeen` is older than 2 minutes. The device goes OFF by itself after 30 seconds without the database.
+
+All times are server time stamps (`{".sv": "timestamp"}`), because phone and device clocks can be wrong.
 
 ## Security rules
 
-**Never ship the default "test mode" rules** (`.read`/`.write: true` for everyone, unauthenticated, which Firebase enables for 30 days on a fresh project) — that leaves farmer field data open to the entire internet and is an easy thing for a technically curious judge to notice.
+The rules are in [`database.rules.json`](../database.rules.json). Paste them into Firebase console → Realtime Database → Rules **before** connecting a pump, or run `firebase deploy --only database`. Never use "test mode": with it, anyone on the internet could switch the pump.
 
-Minimum bar for the hackathon demo (single seeded account, single demo device) — require authentication for any access:
+- Only the farmer and the farmer's own pump device can read or write a pump.
+- Every field is checked for type and range; unknown fields are refused.
+- `pumpDevices` can't be read or written by any app user.
 
-```json
-{
-  "rules": {
-    "devices": {
-      "$deviceId": {
-        ".read": "auth != null",
-        ".write": "auth != null"
-      }
-    },
-    "deviceOwners": {
-      ".read": "auth != null",
-      ".write": false
-    }
-  }
-}
-```
-
-Tighter, per-owner variant (worth moving to once there's more than one demo account/device):
-
-```json
-{
-  "rules": {
-    "devices": {
-      "$deviceId": {
-        ".read": "auth != null && root.child('deviceOwners').child($deviceId).val() === auth.uid",
-        ".write": "auth != null && root.child('deviceOwners').child($deviceId).val() === auth.uid"
-      }
-    },
-    "deviceOwners": {
-      ".read": "auth != null",
-      ".write": false
-    }
-  }
-}
-```
-
-Apply these in the Firebase console under Realtime Database → Rules before ever writing real data — not as a later hardening pass.
-
-## Client-side persistence
-
-`FirebaseDatabase.setPersistenceEnabled(true)` is enabled in `FirebaseModule` for faster reconnect after a network blip. This is a transport-layer optimization only — the app's DataStore cache (`core/data/local/FieldStateCache.kt`) is the single authority for what the UI renders on cold start / in Offline Mode. ViewModels never read Firebase's local persistence cache directly.
+"Delete my data" in the app also removes `pumps/{farmerId}`.

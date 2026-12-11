@@ -6,6 +6,9 @@ import com.krishinirnay.core.common.ApplicationScope
 import com.krishinirnay.core.fertilizer.SoilHealthCard
 import com.krishinirnay.core.followup.FollowUp
 import com.krishinirnay.core.privacy.PrivacyChoices
+import com.krishinirnay.core.pump.PumpRun
+import com.krishinirnay.core.pump.PumpSettings
+import com.krishinirnay.core.savings.DayAdvice
 import com.krishinirnay.core.sensor.SensorHealthState
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +39,14 @@ class FarmStores @Inject constructor(
     /** Decisions the app will ask "Did it work?" about. */
     val followUps = store("follow_ups_v1", ListSerializer(FollowUp.serializer()), emptyList())
 
+    val pumpSettings = store("pump_settings_v1", PumpSettings.serializer(), PumpSettings())
+
+    /** Newest last, at most [com.krishinirnay.core.pump.PumpLog.MAX_RUNS]. */
+    val pumpRuns = store("pump_runs_v1", ListSerializer(PumpRun.serializer()), emptyList())
+
+    /** One line per day: what the engine said about water. The savings tracker reads it. */
+    val dailyAdvice = store("daily_advice_v1", ListSerializer(DayAdvice.serializer()), emptyList())
+
     val privacy = store("privacy_choices_v1", PrivacyChoices.serializer(), PrivacyChoices())
 
     companion object {
@@ -58,6 +69,6 @@ data class FarmSettings(
     val farmerId: String = "",
 )
 
-/** One watering of the field: by the pump, or because the farmer tapped "I watered today". */
+/** One watering of the field: by the pump, or because the farmer tapped "I watered today" ([hours] is not known then). */
 @Serializable
-data class WateringRecord(val atMillis: Long, val litres: Float? = null, val demo: Boolean = false)
+data class WateringRecord(val atMillis: Long, val litres: Float? = null, val demo: Boolean = false, val hours: Float? = null)

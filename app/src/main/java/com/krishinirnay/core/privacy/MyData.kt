@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.krishinirnay.core.data.firebase.FarmerCloudProfileRepository
 import com.krishinirnay.core.photo.newSharedFile
 import com.krishinirnay.core.photo.uriFor
+import com.krishinirnay.core.pump.FirebasePump
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import javax.inject.Inject
@@ -31,6 +32,7 @@ class MyData @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
     private val cloud: FarmerCloudProfileRepository,
+    private val pump: FirebasePump,
     private val auth: FirebaseAuth,
 ) {
     /** One readable JSON file. `cloud` is null when nobody is logged in and a short note when it could not be read. */
@@ -50,7 +52,7 @@ class MyData @Inject constructor(
     suspend fun deleteAll(): Boolean {
         val user = auth.currentUser
         if (user != null) {
-            val gone = withTimeoutOrNull(CLOUD_WAIT_MS) { cloud.delete(user.uid).isSuccess } == true
+            val gone = withTimeoutOrNull(CLOUD_WAIT_MS) { cloud.delete(user.uid).isSuccess && pump.deleteAll(user.uid) } == true
             if (!gone) return false
             // Firebase refuses this after a long time without a login; the e-mail then stays, but no farm data does.
             withTimeoutOrNull(CLOUD_WAIT_MS) { runCatching { user.delete().await() } }?.onFailure { Log.w("MyData", "account not deleted: ${it.javaClass.simpleName}") }

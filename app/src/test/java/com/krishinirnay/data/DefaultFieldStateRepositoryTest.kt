@@ -70,6 +70,7 @@ private class FakeFieldStateRepository(initial: FieldState) : FieldStateReposito
         irrigationTriggerCount++
     }
 
+    override fun pumpWaters(on: Boolean) = Unit
     override fun triggerDeviceDisconnect() = Unit
     override fun triggerDeviceReconnect() = Unit
 

@@ -48,6 +48,7 @@ import com.krishinirnay.core.designsystem.strings.tryWhatIf
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
 import com.krishinirnay.core.explain.DecisionExplainer
 import com.krishinirnay.feature.field.CardHead
+import com.krishinirnay.feature.savings.SavingsChartCard
 
 @Composable
 fun AiInsightsScreen(
@@ -129,6 +130,7 @@ fun AiInsightsScreen(
                     }
                 }
             }
+            item(key = "savings") { SavingsChartCard() }
             item(key = "whatif") {
                 KnButton(
                     text = strings.tryWhatIf,

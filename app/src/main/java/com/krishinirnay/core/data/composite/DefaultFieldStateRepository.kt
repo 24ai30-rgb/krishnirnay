@@ -75,6 +75,10 @@ class DefaultFieldStateRepository @Inject constructor(
         activeRepository(settingsRepository.appMode.value).recordPestResult(result)
     }
 
+    override fun pumpWaters(on: Boolean) {
+        if (isMockActive()) mockControls?.pumpWaters(on)
+    }
+
     override fun triggerIrrigation() {
         if (isMockActive()) mockControls?.triggerIrrigation()
     }

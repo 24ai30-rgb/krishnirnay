@@ -5,6 +5,7 @@ import com.krishinirnay.core.data.model.AppMode
 import com.krishinirnay.core.data.model.FieldState
 import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.ProfileRepository
+import com.krishinirnay.core.savings.SavingsRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ class FarmRecorder @Inject constructor(
     private val fieldStateRepository: FieldStateRepository,
     private val profileRepository: ProfileRepository,
     private val followUps: FollowUpRepository,
+    private val savings: SavingsRepository,
 ) {
     fun start() {
         scope.launch {
@@ -31,6 +33,7 @@ class FarmRecorder @Inject constructor(
 
     private suspend fun onDecision(state: FieldState) {
         val profile = profileRepository.profile.value
+        savings.noteAdvice(state.decision.irrigationAction, demo = state.dataSource == AppMode.MOCK)
         followUps.add(
             FollowUp(
                 decisionId = state.decision.decisionId,

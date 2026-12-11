@@ -32,6 +32,7 @@ sealed class Destination(val route: String) {
     data object Calibration : Destination("calibration")
     data object IvrDemo : Destination("ivr_demo")
     data object Irrigation : Destination("irrigation")
+    data object Pump : Destination("pump")
     data object AuditHistory : Destination("audit_history")
     data object AuditDetail : Destination("audit_detail/{eventId}") {
         fun routeFor(eventId: String) = "audit_detail/$eventId"

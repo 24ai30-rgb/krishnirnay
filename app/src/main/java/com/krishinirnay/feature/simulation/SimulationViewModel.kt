@@ -7,7 +7,9 @@ import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.MockControls
 import com.krishinirnay.core.data.repository.SettingsRepository
 import com.krishinirnay.core.followup.FollowUpRepository
+import com.krishinirnay.core.mock.DemoHistory
 import com.krishinirnay.core.mock.SensorScenario
+import com.krishinirnay.core.pump.MockPump
 import com.krishinirnay.core.sensor.SensorFault
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,6 +34,8 @@ class SimulationViewModel @Inject constructor(
     private val fieldStateRepository: FieldStateRepository,
     settingsRepository: SettingsRepository,
     private val followUps: FollowUpRepository,
+    private val mockPump: MockPump,
+    private val demoHistory: DemoHistory,
 ) : ViewModel() {
 
     private val mockControls: MockControls? = fieldStateRepository as? MockControls
@@ -50,6 +54,14 @@ class SimulationViewModel @Inject constructor(
 
     fun threeDaysLater() {
         viewModelScope.launch { followUps.threeDaysLater() }
+    }
+
+    fun setPower(on: Boolean) = mockPump.setPower(on)
+
+    fun setPumpSilent(silent: Boolean) = mockPump.setSilent(silent)
+
+    fun fillSampleMonths() {
+        viewModelScope.launch { demoHistory.fill() }
     }
 
     fun triggerIrrigation() {

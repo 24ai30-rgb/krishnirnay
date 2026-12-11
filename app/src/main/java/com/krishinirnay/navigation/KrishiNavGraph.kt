@@ -48,6 +48,7 @@ import com.krishinirnay.feature.privacy.ConsentScreen
 import com.krishinirnay.feature.privacy.PrivacyViewModel
 import com.krishinirnay.feature.profile.MyDocumentsScreen
 import com.krishinirnay.feature.profile.ProfileScreen
+import com.krishinirnay.feature.pump.PumpScreen
 import com.krishinirnay.feature.schemes.SchemesScreen
 import com.krishinirnay.feature.settings.SettingsScreen
 import com.krishinirnay.feature.simulation.SimulationScreen
@@ -228,6 +229,13 @@ private fun KrishiNavGraphContent(
         // =========================================================
         // IRRIGATION PUMP (ESP32 relay control)
         // =========================================================
+
+        composable(Destination.Pump.route) {
+            PumpScreen(
+                onBack = { outerNavController.popBackStack() },
+                onOpenWifiPump = { outerNavController.navigate(Destination.Irrigation.route) },
+            )
+        }
 
         composable(Destination.Irrigation.route) {
             IrrigationScreen(
@@ -594,9 +602,7 @@ private fun MainScaffold(
                     onNavigateToIvrDemo = {
                         outerNavController.navigate(Destination.IvrDemo.route)
                     },
-                    onNavigateToIrrigation = {
-                        outerNavController.navigate(Destination.Irrigation.route)
-                    },
+                    onOpen = { outerNavController.navigate(it.route) },
 
                     // =================================================
                     // DISEASE DETECTION / CROP HEALTH

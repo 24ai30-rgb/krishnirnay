@@ -47,6 +47,9 @@ class NarrativeEngine(
 
     private var loopJob: Job? = null
 
+    /** The demo pump runs: moisture only rises, about 1 % per reading so a demo shows it within a minute. Not a real rate. */
+    @Volatile var pumpOn = false
+
     @Volatile private var fault: SensorFault? = null
     private var faultSince: Instant = Instant.EPOCH
     private var faultMoisture = 0f
@@ -86,7 +89,7 @@ class NarrativeEngine(
      */
     fun tick(realNow: Instant = Instant.now()) {
         val stage = ScenarioScript.stages[currentStageIndex]
-        moistureWalk.step(stage.moistureTarget)
+        if (pumpOn) moistureWalk.jumpTo(moistureWalk.value + PUMP_STEP_PCT) else moistureWalk.step(stage.moistureTarget)
         temperatureWalk.step(stage.temperatureTarget)
         humidityWalk.step(stage.humidityTarget)
 
@@ -143,6 +146,10 @@ class NarrativeEngine(
         humidityWalk.jumpTo(target.humidityPct)
         stageStartSimTime = clock.simulatedNow(realNow)
         _sensorReading.value = buildReading(realNow)
+    }
+
+    private companion object {
+        const val PUMP_STEP_PCT = 1f
     }
 
     private fun buildReading(realNow: Instant) = SensorReading(

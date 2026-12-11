@@ -123,6 +123,7 @@ class MockFieldStateRepositoryImpl @Inject constructor(
         fieldStateCache.save(next)
     }
 
+    override fun pumpWaters(on: Boolean) { narrativeEngine.pumpOn = on }
     override fun triggerIrrigation() = narrativeEngine.triggerIrrigation()
     override fun triggerDeviceDisconnect() = narrativeEngine.triggerDeviceDisconnect()
     override fun triggerDeviceReconnect() = narrativeEngine.triggerDeviceReconnect()

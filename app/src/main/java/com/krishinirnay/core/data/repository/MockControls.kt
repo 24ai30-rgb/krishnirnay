@@ -15,6 +15,9 @@ interface MockControls {
     fun triggerDeviceDisconnect()
     fun triggerDeviceReconnect()
 
+    /** While true, the demo pump is watering: the simulated soil gets wetter with every reading. */
+    fun pumpWaters(on: Boolean)
+
     /** Jumps Mock Mode's simulated sensor readings to a specific scenario — see [SensorScenario]. */
     fun applySensorScenario(scenario: SensorScenario)
 

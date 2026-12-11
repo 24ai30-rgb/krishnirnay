@@ -69,7 +69,7 @@ private val LightColorScheme = lightColorScheme(
     surface = Surface, onSurface = TextPrimary,
     surfaceVariant = SurfaceAlt, onSurfaceVariant = TextSecondary,
     surfaceContainer = Surface, surfaceContainerHigh = Surface, surfaceContainerLow = Background,
-    outline = BorderColor, outlineVariant = BorderColor,
+    outline = ControlBorder, outlineVariant = BorderColor,
     error = RiskHigh, errorContainer = RiskHighContainer,
     onError = Color.White, onErrorContainer = RiskHigh,
 )
@@ -83,7 +83,7 @@ private val DarkColorScheme = darkColorScheme(
     surface = DarkSurface, onSurface = DarkTextPrimary,
     surfaceVariant = DarkSurfaceAlt, onSurfaceVariant = DarkTextSecondary,
     surfaceContainer = DarkSurface, surfaceContainerHigh = DarkSurfaceAlt, surfaceContainerLow = DarkBackground,
-    outline = DarkBorderColor, outlineVariant = DarkBorderColor,
+    outline = DarkControlBorder, outlineVariant = DarkBorderColor,
     error = DarkRiskHigh, errorContainer = DarkRiskHighContainer,
     onError = DarkOnPrimary, onErrorContainer = DarkRiskHigh,
 )

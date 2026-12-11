@@ -3,11 +3,9 @@ package com.krishinirnay.core.data.model
 import java.time.Instant
 
 /**
- * Mirrors the Firebase Realtime Database schema 1:1 (see
- * docs/firebase-schema.md `/devices/{deviceId}/latest`) so the
- * Firebase-backed repository implementation is a straight parse, no
- * remapping layer. NPK/pH are nullable Phase 2 sensors — absent on
- * Phase 1 hardware and on every Mock Mode reading. Temperature/humidity
+ * One reading of the field device, as the app's server passes it on.
+ * NPK/pH are null when the device has no such sensor — always the case
+ * with today's hardware and in Mock Mode. Temperature/humidity
  * are null when the air sensor (DHT11) is missing or failing — a
  * soil-only device — never filled in with a made-up value.
  */

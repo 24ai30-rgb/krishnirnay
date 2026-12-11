@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "pumps": {
+      "$farmerId": {
+        ".read": "auth != null && (auth.uid === $farmerId || root.child('pumpDevices').child(auth.uid).val() === $farmerId)",
+        ".write": "auth != null && (auth.uid === $farmerId || root.child('pumpDevices').child(auth.uid).val() === $farmerId)",
+        "command": { ".validate": "newData.val() === 'ON' || newData.val() === 'OFF'" },
+        "commandAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "mode": { ".validate": "newData.val() === 'MANUAL' || newData.val() === 'AUTO'" },
+        "maxRunMinutes": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 240" },
+        "waitForPower": { ".validate": "newData.isBoolean()" },
+        "state": { ".validate": "newData.val() === 'ON' || newData.val() === 'OFF'" },
+        "startedAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "power": { ".validate": "newData.isBoolean()" },
+        "stopReason": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

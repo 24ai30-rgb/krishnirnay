@@ -9,8 +9,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Power
+import androidx.compose.material.icons.rounded.PowerOff
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SensorsOff
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -135,6 +140,17 @@ fun SimulationScreen(
                     viewModel::threeDaysLater, Modifier.fillMaxWidth(), KnButtonStyle.Secondary,
                     enabled = uiState.isMockModeActive, icon = Icons.Rounded.Schedule,
                 )
+            }
+
+            val more = listOf(
+                Triple(strings.tr("Fill 6 sample months", "6 महीने का नमूना डेटा भरें", "6 महिन्यांचा नमुना डेटा भरा"), Icons.Rounded.CalendarMonth, viewModel::fillSampleMonths),
+                Triple(strings.tr("Pump: power cut", "पंप: बिजली गई", "पंप: वीज गेली"), Icons.Rounded.PowerOff) { viewModel.setPower(false) },
+                Triple(strings.tr("Pump: power is back", "पंप: बिजली आई", "पंप: वीज आली"), Icons.Rounded.Power) { viewModel.setPower(true) },
+                Triple(strings.tr("Pump device stops answering", "पंप का उपकरण जवाब देना बंद करे", "पंपाचे उपकरण उत्तर देणे बंद करते"), Icons.Rounded.WifiOff) { viewModel.setPumpSilent(true) },
+                Triple(strings.tr("Pump device answers again", "पंप का उपकरण फिर जवाब दे", "पंपाचे उपकरण पुन्हा उत्तर देते"), Icons.Rounded.Wifi) { viewModel.setPumpSilent(false) },
+            )
+            items(more, key = { it.first }, contentType = { "more" }) { (label, icon, action) ->
+                KnButton(label, action, Modifier.fillMaxWidth(), KnButtonStyle.Secondary, enabled = uiState.isMockModeActive, icon = icon)
             }
 
             item { SectionHeader(strings.demoFaultsTitle) }

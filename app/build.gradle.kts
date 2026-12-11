@@ -33,6 +33,11 @@ val serverBaseUrl: String = localProps.getProperty("krishinirnay.serverBaseUrl")
 //     krishinirnay.serverApiKey=<same value as the server's API_KEY>
 val serverApiKey: String = localProps.getProperty("krishinirnay.serverApiKey") ?: "dev-only-change-me"
 
+// Address of the Firebase Realtime Database for the pump, from the Firebase console. Blank = the pump screen says
+// "not set up yet". It is an address, not a secret: database.rules.json protects the data. In local.properties:
+//     krishinirnay.rtdbUrl=https://<your-project>-default-rtdb.<region>.firebasedatabase.app
+val rtdbUrl: String = localProps.getProperty("krishinirnay.rtdbUrl") ?: ""
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -78,6 +83,8 @@ android {
             "SERVER_BASE_URL",
             "\"$serverBaseUrl\""
         )
+
+        buildConfigField("String", "RTDB_URL", "\"$rtdbUrl\"")
 
         // Must match FastAPI API key — see `serverApiKey` at the top of this file.
         buildConfigField(
@@ -182,10 +189,10 @@ dependencies {
     // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth.ktx)
-    // Farmer profile documents (Phase 4) — replaces the never-configured,
-    // never-used firebase-database-ktx (no databaseURL in google-services.json,
-    // zero references in the codebase) rather than adding a second cloud DB.
+    // Farmer profile documents
     implementation(libs.firebase.firestore.ktx)
+    // Pump command and state (core/pump); needs krishinirnay.rtdbUrl, see above
+    implementation(libs.firebase.database)
 
     // DataStore
     implementation(libs.androidx.datastore.preferences)

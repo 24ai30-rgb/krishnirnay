@@ -331,7 +331,6 @@ class AppStrings {
 
     // Irrigation pump
     var irrigationTitle: String = ""
-    var irrigationDashboardCard: String = ""
     var irrigationEmergencyStop: String = ""
     var irrigationActivity: String = ""
     var irrigationConnecting: String = ""
@@ -811,7 +810,6 @@ val EnglishStrings = AppStrings().apply {
 
     // Irrigation pump
     irrigationTitle = "Irrigation Pump"
-    irrigationDashboardCard = "Irrigation Pump Control"
     irrigationEmergencyStop = "EMERGENCY STOP"
     irrigationActivity = "Irrigation activity"
     irrigationConnecting = "Connecting to the server…"
@@ -1287,7 +1285,6 @@ val HindiStrings = AppStrings().apply {
 
     // Irrigation pump
     irrigationTitle = "सिंचाई पंप"
-    irrigationDashboardCard = "सिंचाई पंप नियंत्रण"
     irrigationEmergencyStop = "आपातकालीन स्टॉप"
     irrigationActivity = "सिंचाई गतिविधि"
     irrigationConnecting = "सर्वर से जुड़ रहे हैं…"
@@ -1762,7 +1759,6 @@ val MarathiStrings = AppStrings().apply {
 
     // Irrigation pump
     irrigationTitle = "सिंचन पंप"
-    irrigationDashboardCard = "सिंचन पंप नियंत्रण"
     irrigationEmergencyStop = "आपत्कालीन स्टॉप"
     irrigationActivity = "सिंचन घडामोडी"
     irrigationConnecting = "सर्व्हरशी जोडत आहे…"
