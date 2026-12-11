@@ -35,7 +35,7 @@ curl http://127.0.0.1:11434/api/tags
 ## 3. Pull the model
 
 ```bash
-ollama pull deepseek-r1:7b
+ollama pull qwen2.5:1.5b
 ```
 
 Confirm it is installed:
@@ -52,7 +52,8 @@ Measured on the reference dev machine (CPU-only, ~5 tokens/second):
 
 | Model | English | Hindi / Marathi | Notes |
 |---|---|---|---|
-| `deepseek-r1:7b` (current default) | works, ~11s per answer | **not usable** — generates Devanagari but the content is garbled | Reasoning model; needs the `<think>` handling this project implements |
+| `qwen2.5:1.5b` (current default, about 1 GB) | not measured in detail | not measured; set a stronger model with `LOCAL_LLM_MODEL_HI` / `LOCAL_LLM_MODEL_MR` if the wording is poor | Chosen because it fits a small laptop. The farmer never waits for it: the app shows its own fixed text first and swaps in the LLM's wording only if it arrives in time |
+| `deepseek-r1:7b` (old default) | works, ~11s per answer | **not usable** — generates Devanagari but the content is garbled | Reasoning model; needs the `<think>` handling this project implements |
 | A smaller non-reasoning model (e.g. `llama3.2:3b`, `qwen2.5:3b`) | faster | varies | No reasoning preamble, so lower latency |
 | A model with strong Indic support | — | **recommended if you need Hindi/Marathi** | See the limitation section in `LOCAL_LLM_IMPLEMENTATION_REPORT.md` |
 
@@ -73,9 +74,9 @@ cp server/.env.example server/.env
 |---|---|---|
 | `LOCAL_LLM_PROVIDER` | `ollama` | Only `ollama` is implemented |
 | `LOCAL_LLM_URL` | `http://127.0.0.1:11434` | Use `127.0.0.1`, not `localhost` — `localhost` can resolve to `::1` first and stall |
-| `LOCAL_LLM_MODEL` | `deepseek-r1:7b` | Must match a name from `ollama list` |
-| `LOCAL_LLM_CONNECT_TIMEOUT_SECONDS` | `5` | A local port answers immediately or isn't listening |
-| `LOCAL_LLM_READ_TIMEOUT_SECONDS` | `120` | Generation genuinely takes tens of seconds locally |
+| `LOCAL_LLM_MODEL` | `qwen2.5:1.5b` | Must match a name from `ollama list` |
+| `LOCAL_LLM_CONNECT_TIMEOUT_SECONDS` | `2` | A local port answers immediately or isn't listening |
+| `LOCAL_LLM_READ_TIMEOUT_SECONDS` | `10` | After this the fixed text stays on the screen; a farmer should not wait for wording |
 | `LOCAL_LLM_NUM_PREDICT` | `220` | Caps output length, and therefore worst-case wait |
 | `LOCAL_LLM_TEMPERATURE` | `0.2` | Low: this layer explains facts, it doesn't invent them |
 
@@ -93,7 +94,7 @@ Check status (`X-API-Key` is the app's own server key from `server/.env`):
 curl -H "X-API-Key: dev-only-change-me" http://127.0.0.1:8000/v1/local-llm/status
 ```
 
-Expected: `{"status":"READY","provider":"ollama","model":"deepseek-r1:7b"}`
+Expected: `{"status":"READY","provider":"ollama","model":"qwen2.5:1.5b"}`
 
 | `status` | Meaning | Fix |
 |---|---|---|
@@ -141,7 +142,7 @@ Symptom: the assistant takes very long or reports it could not process the reque
    for a 7B model, on top of generation. Ask once to warm it up.
 2. **Check raw model speed:**
    ```bash
-   curl http://127.0.0.1:11434/api/generate -d '{"model":"deepseek-r1:7b","prompt":"hi","stream":false}'
+   curl http://127.0.0.1:11434/api/generate -d '{"model":"qwen2.5:1.5b","prompt":"hi","stream":false}'
    ```
    If this alone takes minutes, the hardware is the bottleneck — use a smaller
    model.
@@ -152,18 +153,19 @@ Symptom: the assistant takes very long or reports it could not process the reque
 4. **Shorten the answer** — lower `LOCAL_LLM_NUM_PREDICT`. Output length is the
    single biggest latency lever at ~5 tokens/second.
 5. **Still slow?** Use a smaller model (3B instead of 7B), or a GPU-backed host.
-6. Timeouts are layered and already sized for local inference: Android 150s read,
-   server 120s read, 5s connect. Raising them further only makes the farmer wait
-   longer — fix the speed instead.
+6. The server gives up after `LOCAL_LLM_READ_TIMEOUT_SECONDS` (10 s). Nothing is lost
+   then: the app already shows its own explanation text. Raising the limit only makes
+   the farmer wait longer — use a smaller model instead.
 
 ## 8. Supported languages
 
 The reply language follows the farmer's language setting (English / Hindi /
 Marathi) via the existing localization architecture.
 
-**Honest status:** with `deepseek-r1:7b`, only **English output is usable**.
+**Honest status:** treat Hindi and Marathi from a small local model as unreliable.
+With `deepseek-r1:7b` we measured that only **English output is usable**.
 Hindi and Marathi come back in the right script but the wording is unreliable —
-a limitation of this small reasoning model, not of the integration. If the model
+a limitation of small models, not of the integration. If the model
 answers in the wrong script entirely, the server rejects the reply rather than
 showing it. For production Hindi/Marathi, use a model with genuine Indic support
 and set `LOCAL_LLM_MODEL` accordingly.

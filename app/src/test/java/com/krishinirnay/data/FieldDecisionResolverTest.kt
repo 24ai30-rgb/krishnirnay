@@ -168,6 +168,21 @@ class FieldDecisionResolverTest {
     }
 
     @Test
+    fun `a leaf of another crop does not decide this field's advice`() {
+        fun riskAfterScanOf(name: String, fieldCrop: String) =
+            resolver(profile(state = "Kerala", crop = fieldCrop, stage = "Flowering"), weather(rainChancePct = 0)).evaluate(
+                sensors(), null,
+                DiseaseResult("late_blight", name, 0.95f, RiskLevel.HIGH, "disease-v2", Instant.EPOCH),
+                null, true,
+            ).cropHealthRisk
+        assertEquals(RiskLevel.UNKNOWN, riskAfterScanOf("Tomato — late blight", "Soybean"))
+        assertEquals(RiskLevel.HIGH, riskAfterScanOf("Tomato — late blight", "टमाटर"))
+        // Either crop not known to the app: the photo still counts, nothing is thrown away on a guess.
+        assertEquals(RiskLevel.HIGH, riskAfterScanOf("late blight", "Soybean"))
+        assertEquals(RiskLevel.HIGH, riskAfterScanOf("Tomato — late blight", "Coconut"))
+    }
+
+    @Test
     fun `unavailable weather never invents a rain outlook`() {
         val disease = com.krishinirnay.core.data.model.DiseaseResult(
             label = "x", displayName = "X", confidence = 0.5f, riskLevel = RiskLevel.MEDIUM,

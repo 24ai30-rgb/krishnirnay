@@ -1,6 +1,30 @@
 # FastAPI server — API contract
 
-Base URL: the deployed Render/Railway URL (or `http://localhost:8000` in dev). Every endpoint except `/health` requires an `X-API-Key` header matching the server's configured `API_KEY` — this is a floor against random internet traffic hitting a free-tier deployment, not real per-user auth (the app itself is what's protected by Firebase Auth).
+Base URL: the deployed Render/Railway URL (or `http://localhost:8000` in dev). Every endpoint except `/health` requires an `X-API-Key` header matching the server's configured `API_KEY`.
+
+**The API key is not a real secret.** It ships inside the APK, where anyone with a decompiler can read it. It only keeps passers-by away from a free-tier server. So nothing behind it may reveal a farmer's data or change anything that matters. A farmer's own data is protected by Firebase Auth and the Firestore rules instead. A leaked key is replaced by changing `API_KEY` on the server and building the app again.
+
+## Errors and limits
+
+Every refusal and every error has the same shape. `error` is a fixed code for the app, `message` is plain English:
+
+```json
+{ "detail": { "error": "too_many_requests", "message": "Too many requests. Try again in 12 seconds." } }
+```
+
+| HTTP | `error` | When |
+|---|---|---|
+| 400 | `bad_request`, `empty_file`, `unreadable_photo` | The request or the photo can't be read |
+| 401 | `unauthorized` | Missing or wrong `X-API-Key` |
+| 413 | `file_too_large` | Photo above 5 MB or with too many pixels (whole body above 6 MB) |
+| 415 | `wrong_file_type` | Not an image |
+| 422 | `invalid_request`, `not_a_leaf`, `looks_like_pest`, `unclear`, `not_a_plant` | Wrong fields, or a photo that gets no answer |
+| 429 | `too_many_requests` | More than 240 light or 20 heavy (photo, chat) requests a minute from one address. `Retry-After` says how many seconds to wait |
+| 500 | `server_error` | A bug. Details are only in the server log |
+| 503 | `unavailable`, `weather_unavailable`, `market_unavailable`, `esp32_offline` | A data source is missing its key or does not answer |
+| 504 | `timeout` | No answer within 60 s |
+
+The limits are in `server/app/config.py` (`requests_per_minute`, `heavy_requests_per_minute`, `request_timeout_seconds`).
 
 ## Why the server exists, not just the app
 
@@ -15,7 +39,7 @@ Two things must never be embedded in the Android APK, because any string in an A
 No auth required.
 
 ```json
-{ "status": "ok", "models_loaded": ["disease-v2", "soybean-disease-v1", "wheat-disease-v1", "agricultural-risk-v1"] }
+{ "status": "ok", "models_loaded": ["disease-v2", "soybean-disease-v1", "wheat-disease-v1", "irrigation-opinion-v2"] }
 ```
 
 ### `POST /v1/predict/disease`
@@ -41,10 +65,7 @@ Success — `200`:
 
 `confidence` is a percentage (0–100). `status` is `HEALTHY` or `DISEASE DETECTED`.
 
-Failure — `4xx`:
-```json
-{ "error": "invalid_image", "message": "Could not decode the uploaded file as an image." }
-```
+A file that is not a readable photo gets `400`, `413` or `415` (see *Errors and limits*).
 
 Photo turned away — `422`. The server looks at the photo first (`photo_gate.onnx`) and never names a disease for something that is not a leaf:
 ```json
@@ -79,7 +100,15 @@ Success — `200`. `detections` is sorted by confidence (0–1), boxes are in pi
 A plant without a visible insect returns `"detected": false` and an empty list. A photo of neither a plant nor an insect returns `422` with `"error": "not_a_plant"`.
 
 ### `POST /v1/predict/risk-fusion`
-`application/json`: `crop_ID`, `soil_type`, `Seedling_Stage`, `MOI` (soil moisture), `temp`, `humidity`. Returns the risk class with its class probabilities; field types are in `server/app/schemas/risk.py`.
+`application/json`: `crop_ID`, `soil_type`, `Seedling_Stage`, `MOI` (soil moisture), `temp`, `humidity`. Field types are in `server/app/schemas/risk.py`.
+
+`risk_class` is **not** a low/medium/high scale: `0` = no water needed, `1` = needs water, `2` = borderline. `meaning` says the same in words, and `probabilities` has one value per class. The app shows this only as a labelled second opinion. The Decision Engine does not use it.
+
+### `GET /v1/weather`
+Query: `state`, and optionally `district`, or `latitude` + `longitude`. Besides the current weather it returns `daily`, `next_hours` (wind, humidity, rain chance and storm per hour, for the spray window and storm warning) and `recent_days` (what really fell, for the no-sensor water estimate). `source` names who measured or forecast it.
+
+### `GET /v1/market`
+Query: `crop`, `state`, `district`. `markets` lists the mandis with `distance_km`: a straight line between the two district centres, `null` when a place is unknown, never a road distance. `history` holds the real prices this server has stored (up to 35 days, oldest first), so it is short until the server has run for a while. `trend` stays `UNKNOWN` until there is enough history.
 
 ### `POST /v1/chat`
 `application/json`. Used by both the Chatbot screen and AI Insights' "explanation polish" layer (`mode: "explain"` vs `mode: "chat"`).
@@ -106,6 +135,9 @@ Response — `200`:
 ```
 
 The server prepends `context` to the prompt before calling Gemini — Gemini itself never touches Firebase or any app-internal system directly.
+
+### `POST /v1/ivr/*`
+A provider-neutral phone-call flow (`incoming-call`, `language`, `question`, `end-call`, `status`). **No phone provider is connected, so no call works.** The app shows it as "coming soon" and offers the government helpline 155261 instead.
 
 ### Irrigation pump (ESP32 relay control)
 

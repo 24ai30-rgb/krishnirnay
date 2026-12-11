@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,8 @@ import com.krishinirnay.core.designsystem.motion.pressScale
  * principle (see Type.kt's bodyLarge floor). Press feedback comes from
  * Material's own state-layer/ripple — never re-implemented here.
  */
-enum class KnButtonStyle { Primary, Secondary, Text }
+/** [OnHero] is [Secondary] for the dark green HeroCard, where the normal green outline can't be seen. */
+enum class KnButtonStyle { Primary, Secondary, OnHero, Text }
 
 @Composable
 fun KnButton(
@@ -51,6 +53,7 @@ fun KnButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressModifier = modifier.pressScale(source)
+    val outlineColor = if (style == KnButtonStyle.OnHero) Color.White else MaterialTheme.colorScheme.primary
     val content: @Composable () -> Unit = {
         if (loading) {
             CircularProgressIndicator(
@@ -82,14 +85,14 @@ fun KnButton(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) { content() }
 
-        KnButtonStyle.Secondary -> OutlinedButton(
+        KnButtonStyle.Secondary, KnButtonStyle.OnHero -> OutlinedButton(
             onClick = onClick,
             enabled = enabled && !loading,
             modifier = pressModifier.heightIn(min = 52.dp),
             interactionSource = source,
             shape = RoundedCornerShape(50),
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            border = BorderStroke(1.5.dp, outlineColor),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = outlineColor),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) { content() }
 

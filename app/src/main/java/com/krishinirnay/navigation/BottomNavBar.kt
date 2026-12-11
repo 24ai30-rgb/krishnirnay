@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +33,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.krishinirnay.core.designsystem.motion.KrishiMotion
 import com.krishinirnay.core.designsystem.motion.pressClickable
@@ -83,14 +86,18 @@ fun BottomNavBar(
                 Icon(iconFor(destination), contentDescription = labelFor(destination, strings), tint = fg, modifier = Modifier.size(22.dp))
                 if (selected) {
                     Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = labelFor(destination, strings),
-                        color = fg,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 96.dp),
-                    )
+                    // The title at the top of the screen says it in full size; here it grows only as far as it fits.
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f))) {
+                        Text(
+                            text = labelFor(destination, strings),
+                            color = fg,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 120.dp),
+                        )
+                    }
                 }
             }
         }

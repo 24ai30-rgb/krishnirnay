@@ -88,7 +88,7 @@ fun ScanPhotoCard(icon: ImageVector, title: String, hint: String, photo: Uri?, o
             Spacer(Modifier.size(14.dp))
             KnButton(s.takePhoto, { cameraMissing = !picker.camera() }, Modifier.fillMaxWidth(), icon = Icons.Rounded.CameraAlt)
             Spacer(Modifier.size(8.dp))
-            KnButton(s.choosePhoto, picker.gallery, Modifier.fillMaxWidth(), KnButtonStyle.Secondary, icon = Icons.Rounded.PhotoLibrary)
+            KnButton(s.choosePhoto, picker.gallery, Modifier.fillMaxWidth(), KnButtonStyle.OnHero, icon = Icons.Rounded.PhotoLibrary)
             if (cameraMissing) Text(s.noCamera, style = MaterialTheme.typography.bodyMedium, color = Color.White)
         }
     }

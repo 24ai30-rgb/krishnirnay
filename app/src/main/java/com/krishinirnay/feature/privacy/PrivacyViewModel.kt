@@ -56,7 +56,7 @@ class PrivacyViewModel @Inject constructor(
     fun exportFeedback(onReady: (Uri) -> Unit) = run {
         val csv = FeedbackCsv.of(feedback.load())
         // The mark at the front tells Excel that Hindi and Marathi notes are UTF-8.
-        onReady(withContext(Dispatchers.IO) { uriFor(context, newSharedFile(context, "krishinirnay_feedback.csv").apply { writeText("﻿$csv") }) })
+        onReady(withContext(Dispatchers.IO) { uriFor(context, newSharedFile(context, "krishinirnay_feedback.csv").apply { writeText("\uFEFF$csv") }) })
     }
 
     fun deleteAll() = run {

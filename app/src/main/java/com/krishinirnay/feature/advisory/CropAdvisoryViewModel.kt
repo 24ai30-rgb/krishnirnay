@@ -55,6 +55,18 @@ private fun FieldState.wateringText(strings: AppStrings): String {
     return String.format(text, pct) + label
 }
 
+/** Only what the decision itself used: a photo it left out (too old, another crop) is not mentioned here either. */
+private fun FieldState.cropHealthText(strings: AppStrings): String {
+    val raised = setOf(RiskLevel.MEDIUM, RiskLevel.HIGH)
+    val disease = decision.reasons.filterIsInstance<ReasonOutcome.CropHealthAssessed>().firstOrNull()?.diseaseName
+    return when {
+        decision.cropHealthRisk in raised && disease != null -> String.format(strings.advisoryPestWithDiseaseTemplate, strings.diseaseName(disease))
+        decision.cropHealthRisk in raised || decision.pestRisk in raised -> strings.advisoryPestElevated
+        decision.cropHealthRisk == RiskLevel.UNKNOWN && decision.pestRisk == RiskLevel.UNKNOWN -> strings.textFor(ReasonOutcome.CropHealthNotAssessed)
+        else -> strings.advisoryPestNone
+    }
+}
+
 private fun FieldState.toAdvisoryUiState(strings: AppStrings): CropAdvisoryUiState {
     // Absent only if this FieldState predates Phase 4B (e.g. a value restored from an
     // older cache entry) — never invented, honestly falls back to "need more data."
@@ -68,12 +80,7 @@ private fun FieldState.toAdvisoryUiState(strings: AppStrings): CropAdvisoryUiSta
         ),
         AdvisoryTask(
             type = AdvisoryTaskType.PEST_CONTROL,
-            detail = if (decision.cropHealthRisk != RiskLevel.LOW || decision.pestRisk != RiskLevel.LOW) {
-                diseaseResult?.displayName?.let { String.format(strings.advisoryPestWithDiseaseTemplate, strings.diseaseName(it)) }
-                    ?: strings.advisoryPestElevated
-            } else {
-                strings.advisoryPestNone
-            },
+            detail = cropHealthText(strings),
         ),
         AdvisoryTask(
             type = AdvisoryTaskType.FERTILIZER,

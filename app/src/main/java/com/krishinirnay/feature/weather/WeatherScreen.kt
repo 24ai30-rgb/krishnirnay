@@ -56,6 +56,7 @@ import com.krishinirnay.core.data.model.WeatherState
 import com.krishinirnay.core.designsystem.components.AnimatedNumber
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
 import com.krishinirnay.core.designsystem.components.EmptyState
+import com.krishinirnay.core.designsystem.components.EqualGrid
 import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnButton
 import com.krishinirnay.core.designsystem.components.KnButtonStyle
@@ -67,6 +68,7 @@ import com.krishinirnay.core.designsystem.motion.pressClickable
 import com.krishinirnay.core.designsystem.motion.pulse
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.dayName
 import com.krishinirnay.core.designsystem.strings.weatherSourceText
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
 import kotlin.math.roundToInt
@@ -144,15 +146,6 @@ fun WeatherScreen(
                 items(daysToShow.size, key = { "${daysToShow[it].dayLabel}-$it" }, contentType = { "day" }) { index ->
                     DayForecastRow(daysToShow[index], index + 3)
                 }
-                item(key = "rain") {
-                    KnCard(modifier = Modifier.enterStagger(8)) {
-                        Text(
-                            text = String.format(strings.weatherRainInTemplate, weather.rainInHoursLabel),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
             }
         }
     }
@@ -213,29 +206,16 @@ private fun CurrentWeatherCard(weather: WeatherState, strings: AppStrings) {
             )
         }
         Spacer(Modifier.size(16.dp))
-        // Row 1: the three readings every forecast provider always supplies.
-        // Wind direction (when present) moves to the label line, never
-        // appended to the value — "23 km/h NE" doesn't fit a 3-across column.
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            WeatherStat(Icons.Rounded.Air, weather.windDirection?.let { "${strings.weatherWind} · $it" } ?: strings.weatherWind, "${weather.windKph} km/h", Modifier.weight(1f))
-            WeatherStat(Icons.Rounded.Opacity, strings.humidity, "${weather.humidityPct}%", Modifier.weight(1f))
-            WeatherStat(Icons.Rounded.Grain, strings.weatherRainChance, "${weather.rainChancePct}%", Modifier.weight(1f))
-        }
-        // Row 2: only the fields the provider actually returned — visibility,
-        // UV, and pressure are all nullable and never shown as a fake 0.
-        val extraStats = buildList {
+        // Only the fields the provider actually returned: the nullable ones are never shown as a fake 0.
+        val stats = buildList {
+            add(Triple(Icons.Rounded.Air, weather.windDirection?.let { "${strings.weatherWind} · $it" } ?: strings.weatherWind, "${weather.windKph} km/h"))
+            add(Triple(Icons.Rounded.Opacity, strings.humidity, "${weather.humidityPct}%"))
+            add(Triple(Icons.Rounded.Grain, strings.weatherRainChance, "${weather.rainChancePct}%"))
             weather.visibilityKm?.let { add(Triple(Icons.Rounded.Visibility, strings.weatherVisibility, "$it km")) }
             weather.uvIndex?.let { add(Triple(Icons.Rounded.LightMode, strings.weatherUvIndex, it.toInt().toString())) }
             weather.pressureMb?.let { add(Triple(Icons.Rounded.Compress, strings.weatherPressure, "${it.toInt()} mb")) }
         }
-        if (extraStats.isNotEmpty()) {
-            Spacer(Modifier.size(10.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                extraStats.forEach { (icon, label, value) ->
-                    WeatherStat(icon, label, value, Modifier.weight(1f))
-                }
-            }
-        }
+        EqualGrid(stats.map { (icon, label, value) -> @Composable { tile: Modifier -> WeatherStat(icon, label, value, tile) } }, columns = 3)
     }
 }
 
@@ -299,7 +279,7 @@ private fun FarmingTipsCard(insights: List<String>, strings: AppStrings) {
 private fun DayForecastRow(day: com.krishinirnay.core.data.model.DayForecast, index: Int) {
     KnCard(modifier = Modifier.enterStagger(index), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(day.dayLabel, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(LocalAppStrings.current.dayName(day.dayLabel), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Icon(iconFor(day.condition), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(12.dp))
             Text(

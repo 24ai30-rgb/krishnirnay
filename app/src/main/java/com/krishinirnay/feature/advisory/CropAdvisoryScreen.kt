@@ -89,7 +89,8 @@ fun CropAdvisoryScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        Text("${uiState.confidencePct}%", style = MaterialTheme.typography.labelLarge, color = KrishiTheme.colors.lime)
+                        // 0 means "nothing known yet", not "0 % sure".
+                        if (uiState.confidencePct > 0) Text("${uiState.confidencePct}%", style = MaterialTheme.typography.labelLarge, color = KrishiTheme.colors.lime)
                         SpeakButton(uiState.explanation.joinToString(" "), tint = Color.White)
                     }
                     Spacer(Modifier.size(8.dp))

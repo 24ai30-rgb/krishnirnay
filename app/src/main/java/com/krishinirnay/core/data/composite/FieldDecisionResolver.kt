@@ -173,7 +173,7 @@ class FieldDecisionResolver @Inject constructor(
         val input = DecisionInput(
             sensors = sensors,
             modelOutput = modelOutput,
-            diseaseResult = diseaseResult?.takeIf { it.scannedAt > scansCountFrom },
+            diseaseResult = diseaseResult?.takeIf { it.scannedAt > scansCountFrom && it.isOf(profile.primaryCrop) },
             deviceOnline = deviceOnline,
             pestResult = pestResult?.takeIf { it.scannedAt > scansCountFrom },
             rainOutlook = rainOutlook,
@@ -209,6 +209,13 @@ class FieldDecisionResolver @Inject constructor(
 
 /** An old photo says little about the plants today. Not an agronomic limit: after a week the app asks for a new photo. */
 private const val SCAN_COUNTS_DAYS = 7L
+
+/** A leaf of another crop says nothing about this field. When either crop is not known, the photo counts. */
+private fun DiseaseResult.isOf(fieldCrop: String?): Boolean {
+    val field = Crop.from(fieldCrop) ?: return true
+    val scanned = Crop.from(displayName.substringBefore(" — ")) ?: return true
+    return scanned == field
+}
 
 /** A reading after the checks, and what was wrong with the raw one. */
 data class CheckedReading(val sensors: SensorReading, val problems: List<SensorProblem>)

@@ -91,3 +91,5 @@ fun AppStrings.whatToCheck(problem: SensorProblem): String = when (problem.fault
         "सेन्सर बाहेर काढा, स्वच्छ करून वाळवा आणि परत लावा. मूल्य बदलले नाही तर सेन्सर बदला.",
     )
 }
+
+val AppStrings.fieldDeviceTitle get() = tr("Field device", "खेत का यंत्र", "शेतातील उपकरण")

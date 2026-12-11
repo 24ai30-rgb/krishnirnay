@@ -43,18 +43,10 @@ fun AppStrings.textFor(reason: ReasonOutcome): String = when (reason) {
         else -> String.format(reasonTemperatureHealthyTemplate, reason.celsius)
     }
     ReasonOutcome.CropHealthNotAssessed -> reasonCropHealthNotAssessed
-    is ReasonOutcome.CropHealthAssessed -> String.format(
-        reasonCropHealthAssessedTemplate,
-        reason.diseaseName?.let { diseaseName(it) } ?: "—",
-        nameFor(reason.risk),
-    )
+    is ReasonOutcome.CropHealthAssessed -> scanText(reasonCropHealthAssessedTemplate, reason.diseaseName?.let { diseaseName(it) }, reason.risk)
     ReasonOutcome.DeviceOffline -> reasonDeviceOffline
     ReasonOutcome.PestNotAssessed -> reasonPestNotAssessed
-    is ReasonOutcome.PestAssessed -> String.format(
-        reasonPestAssessedTemplate,
-        reason.pestName?.let { pestName(it) } ?: "—",
-        nameFor(reason.risk),
-    )
+    is ReasonOutcome.PestAssessed -> scanText(reasonPestAssessedTemplate, reason.pestName?.let { pestName(it) }, reason.risk)
     ReasonOutcome.RainExpectedSoon -> reasonRainExpectedSoon
     is ReasonOutcome.EstimatedMoisture -> String.format(reasonEstimatedMoistureTemplate, reason.pct, nameFor(reason.risk))
     ReasonOutcome.MoistureNotKnown -> reasonMoistureNotKnown
@@ -76,3 +68,7 @@ fun AppStrings.textFor(benefit: BenefitOutcome): String = when (benefit) {
     BenefitOutcome.HealthyGrowthContinues -> benefitHealthyGrowthContinues
     BenefitOutcome.Unknown -> benefitUnknown
 }
+
+/** A scan that found nothing has no name: the brackets go away with it. */
+private fun AppStrings.scanText(template: String, name: String?, risk: RiskLevel) =
+    if (name == null) String.format(template.replace(" (%s)", ""), nameFor(risk)) else String.format(template, name, nameFor(risk))

@@ -183,7 +183,7 @@ As required by the rule book (§3, §4.2), these are all the external resources 
 | Greenhouse tomato leaf diseases (CC BY 4.0) | Greenhouse tomato photos for the leaf-disease model | https://huggingface.co/datasets/InriaXagriscienceFM/ad_greenhouse_tomato_leaf_diseas_classification |
 | **COCO**, **Caltech 101**, **RICO** (Screen2Words, CC BY 4.0), `lmoroney/uiscreenshots` (Apache 2.0) | Photos and screenshots without a leaf or pest, for the photo check | https://cocodataset.org · https://huggingface.co/datasets/flwrlabs/caltech101 · https://huggingface.co/datasets/bevaya/RICO-Screen2Words · https://huggingface.co/datasets/lmoroney/uiscreenshots |
 | **IP102** (Wu et al., CVPR 2019) — 10-class subset | Training the pest YOLOv8 model | https://github.com/xpwu95/IP102 |
-| **Kaggle smart-irrigation dataset** (`crop_ID`, `soil_type`, `Seedling_Stage`, `MOI`, `temp`, `humidity`) | Training the agricultural risk model | Kaggle <!-- TODO: exact dataset link --> |
+| **Kaggle smart-irrigation dataset** (`crop_ID`, `soil_type`, `Seedling_Stage`, `MOI`, `temp`, `humidity`) | Training the agricultural risk model | https://www.kaggle.com/datasets/chaitanyagopidesi/smart-agriculture-dataset |
 | Ultralytics YOLOv8 (pre-trained weights) | Base model for the pest detector | https://github.com/ultralytics/ultralytics |
 | MobileNetV2 (ImageNet weights, Keras Applications) | Base model for the disease CNN (transfer learning) | https://keras.io/api/applications/mobilenet/ |
 | WeatherAPI.com | Weather forecast | https://www.weatherapi.com |
@@ -209,9 +209,9 @@ Pre-trained models and public datasets were *starting points*. What we built:
 
 | Name | Role / contribution |
 |---|---|
-| <!-- TODO --> | <!-- TODO --> |
-| <!-- TODO --> | <!-- TODO --> |
-| <!-- TODO (optional 3rd member) --> | <!-- TODO --> |
+| **TODO (team):** name of member 1 | what this member built |
+| **TODO (team):** name of member 2 | what this member built |
+| **TODO (team, optional):** name of member 3 | what this member built |
 
 ## 11. Known Limitations and Future Work
 
