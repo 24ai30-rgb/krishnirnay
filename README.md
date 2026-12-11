@@ -117,6 +117,7 @@ server/                   FastAPI backend
   training/               model training scripts (leaf disease, soybean/wheat disease, pest detector, photo check)
   tests/                  pytest suite
 firmware/                 ESP32 pump controller sketch + wiring/safety guide
+  krishinirnay_direct/    offline sketch: phone talks straight to the ESP32 (no laptop, no internet)
 start-krishinirnay.ps1    one-command launcher (backend + Ollama + phone link watchdog)
 docs/                     architecture, API contract, Firebase schema, technical-approach PDF,
                           dev-reports/ (phase-by-phase engineering notes)
