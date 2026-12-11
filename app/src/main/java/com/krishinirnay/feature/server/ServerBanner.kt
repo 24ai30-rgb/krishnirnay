@@ -20,6 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.krishinirnay.BuildConfig
 import com.krishinirnay.core.data.model.AppMode
 import com.krishinirnay.core.data.repository.MarketRepository
 import com.krishinirnay.core.data.repository.SettingsRepository
@@ -47,9 +48,12 @@ class ServerBannerViewModel @Inject constructor(
     weather: WeatherRepository,
     market: MarketRepository,
 ) : ViewModel() {
-    /** Null = nothing to say: the server answers, or Mock Mode doesn't need one. */
+    /**
+     * Null = nothing to say: the server answers, or none is needed. Only an online server sleeps and has to be waited
+     * for; a laptop one is optional, the phone does the work itself then.
+     */
     val state: StateFlow<ServerState?> = combine(server.state, settings.appMode) { state, mode ->
-        state.takeIf { mode == AppMode.LIVE && (it == ServerState.STARTING || it == ServerState.UNREACHABLE) }
+        state.takeIf { ONLINE_SERVER && mode == AppMode.LIVE && (it == ServerState.STARTING || it == ServerState.UNREACHABLE) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
@@ -67,6 +71,10 @@ class ServerBannerViewModel @Inject constructor(
     }
 
     fun retry() = server.wake()
+
+    private companion object {
+        val ONLINE_SERVER = BuildConfig.SERVER_BASE_URL.startsWith("https")
+    }
 }
 
 @Composable

@@ -109,6 +109,7 @@ class WifiPump @Inject constructor(private val api: IrrigationApiService, privat
                 startedAt = started,
                 lastSeen = seen,
                 deviceStopReason = stopReasonOf(device.last_stop_reason),
+                silentAfter = PumpRules.SILENT_AFTER_WIFI,
             )
         }
 

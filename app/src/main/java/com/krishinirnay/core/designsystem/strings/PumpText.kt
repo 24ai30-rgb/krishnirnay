@@ -23,9 +23,9 @@ fun AppStrings.pumpStateText(view: PumpView, now: Long = System.currentTimeMilli
     val pump = view.status
     return when {
         view.link.state == PumpLinkState.NOT_SET_UP -> tr(
-            "No pump is connected to the app yet. It needs a small pump device (ESP32 with relay), fitted by a licensed electrician.",
-            "अभी ऐप से कोई पंप नहीं जुड़ा है। इसके लिए छोटा पंप उपकरण (रिले वाला ESP32) चाहिए, जिसे लाइसेंस वाला बिजली मिस्त्री लगाए।",
-            "अजून अ‍ॅपला पंप जोडलेला नाही. त्यासाठी छोटे पंप उपकरण (रिले असलेले ESP32) हवे, ते परवानाधारक इलेक्ट्रिशियनने बसवावे.",
+            "No pump device found yet. Give the ESP32 power and keep this phone's hotspot on. A farm pump must be fitted by a licensed electrician.",
+            "अभी कोई पंप उपकरण नहीं मिला। ESP32 को बिजली दें और इस फ़ोन का हॉटस्पॉट चालू रखें। खेत का पंप लाइसेंस वाले बिजली मिस्त्री से ही लगवाएँ।",
+            "अजून पंप उपकरण सापडले नाही. ESP32 ला वीज द्या आणि या फोनचा हॉटस्पॉट चालू ठेवा. शेतातील पंप परवानाधारक इलेक्ट्रिशियनकडूनच बसवून घ्या.",
         )
         view.link.state == PumpLinkState.CONNECTING -> tr("Connecting to the pump…", "पंप से जुड़ रहा है…", "पंपाशी जोडत आहे…")
         view.link.state == PumpLinkState.NO_INTERNET -> tr(
@@ -51,7 +51,7 @@ fun AppStrings.pumpStateText(view: PumpView, now: Long = System.currentTimeMilli
         pump.running -> {
             val left = (pump.maxRunMinutes - (now - (pump.startedAt ?: now)) / PumpRules.MINUTE).coerceAtLeast(1)
             tr(
-                "Pump is ON. It stops by itself in $left minutes or sooner.",
+                "Pump is ON. It stops by itself in $left min or sooner.",
                 "पंप चालू है। $left मिनट में या उससे पहले अपने आप बंद होगा।",
                 "पंप चालू आहे. $left मिनिटांत किंवा त्याआधी आपोआप बंद होईल.",
             )
@@ -64,7 +64,7 @@ fun AppStrings.pumpStateText(view: PumpView, now: Long = System.currentTimeMilli
 
 val AppStrings.pumpAuto get() = tr("Automatic", "ऑटोमैटिक", "ऑटोमॅटिक")
 fun AppStrings.pumpAutoHint(stopAtPct: Float, maxMinutes: Int) = tr(
-    "The pump starts only when today's advice says \"water now\". It stops at ${stopAtPct.roundToInt()}% soil water or after $maxMinutes minutes.",
+    "The pump starts only when today's advice says \"water now\". It stops at ${stopAtPct.roundToInt()}% soil water or after $maxMinutes min.",
     "पंप तभी चालू होगा जब आज की सलाह \"अभी पानी दें\" हो। मिट्टी में ${stopAtPct.roundToInt()}% पानी होने पर या $maxMinutes मिनट बाद बंद होगा।",
     "आजचा सल्ला \"आत्ता पाणी द्या\" असेल तरच पंप चालू होईल. जमिनीत ${stopAtPct.roundToInt()}% पाणी झाल्यावर किंवा $maxMinutes मिनिटांनी बंद होईल.",
 )

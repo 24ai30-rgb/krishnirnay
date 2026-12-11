@@ -27,6 +27,8 @@ data class PumpStatus(
     /** Null when the device has no power sensor. */
     val hasPower: Boolean? = null,
     val deviceStopReason: StopReason? = null,
+    /** A device on the same Wi-Fi is asked every 2 seconds, one over the internet reports more rarely. */
+    val silentAfter: Long = PumpRules.SILENT_AFTER,
 )
 
 /** What the rules need to know about the field right now. */
@@ -67,17 +69,21 @@ object PumpRules {
 
     /** No report for this long: the pump is switched off, because nobody can see it any more. */
     const val SILENT_AFTER = 2 * MINUTE
+    const val SILENT_AFTER_WIFI = 20_000L
 
     /** How long the device may take to switch the relay after a command. */
     const val START_GRACE = MINUTE
 
     /** AUTO rests this long after a run, so the water can sink in before the soil is judged again. */
-    const val REST = 30 * MINUTE
+    private const val REST = 30 * MINUTE
+
+    /** Shorter only for a board whose own longest run is a few minutes or seconds: a model on a table, not a field. */
+    private fun restAfter(pump: PumpStatus) = minOf(REST, 2 * pump.maxRunMinutes * MINUTE)
 
     /** "When power returns" is forgotten after a day: the field may not need it any more. */
     const val WAIT_LIMIT = 24 * 60 * MINUTE
 
-    fun isSilent(pump: PumpStatus, now: Long) = now - (pump.lastSeen ?: 0) > SILENT_AFTER
+    fun isSilent(pump: PumpStatus, now: Long) = now - (pump.lastSeen ?: 0) > pump.silentAfter
 
     /** What to tell the farmer before their own ON. It never blocks them. */
     fun doubts(field: PumpFacts): List<WaitReason> = listOfNotNull(
@@ -112,7 +118,7 @@ object PumpRules {
             isSilent(pump, now) -> WaitReason.DEVICE_SILENT
             pump.hasPower == false -> WaitReason.NO_POWER
             field.storm -> WaitReason.STORM
-            field.lastRunEndedAt != null && now - field.lastRunEndedAt < REST -> WaitReason.RESTING
+            field.lastRunEndedAt != null && now - field.lastRunEndedAt < restAfter(pump) -> WaitReason.RESTING
             field.measuredMoisturePct == null -> WaitReason.MOISTURE_NOT_MEASURED
             field.rainSoon -> WaitReason.RAIN_SOON
             field.action != IrrigationAction.IRRIGATE -> WaitReason.NOT_NEEDED

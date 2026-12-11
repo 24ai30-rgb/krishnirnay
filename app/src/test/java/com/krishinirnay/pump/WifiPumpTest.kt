@@ -124,6 +124,14 @@ class WifiPumpTest {
     }
 
     @Test
+    fun `a board on the same Wi-Fi counts as gone seconds after its power is cut, not minutes`() = runTest {
+        pump.refresh()
+        val status = pump.link.value.status
+        assertFalse(PumpRules.isSilent(status, status.lastSeen!! + 10_000))
+        assertTrue(PumpRules.isSilent(status, status.lastSeen!! + 25_000))
+    }
+
+    @Test
     fun `longest run goes to the board in seconds and keeps its other settings`() = runTest {
         pump.refresh()
         assertEquals("10 seconds are shown as at most one minute", 1, pump.link.value.status.maxRunMinutes)

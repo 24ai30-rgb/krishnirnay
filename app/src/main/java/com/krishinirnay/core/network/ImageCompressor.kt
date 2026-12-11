@@ -25,17 +25,15 @@ import kotlin.math.roundToInt
 class ImageCompressor @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    fun compress(uri: Uri, maxDimensionPx: Int = 1024, quality: Int = 80): ByteArray? {
+    fun compress(uri: Uri, maxDimensionPx: Int = 1024, quality: Int = 80, checkQuality: Boolean = true): ByteArray? {
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open(uri) { BitmapFactory.decodeStream(it, null, size) }
         if (size.outWidth <= 0 || size.outHeight <= 0) return null
 
-        val rough = BitmapFactory.Options().apply {
-            while (max(size.outWidth, size.outHeight) / (inSampleSize * 2) >= maxDimensionPx) inSampleSize *= 2
-        }
+        val rough = BitmapFactory.Options().apply { inSampleSize = sampleSize(max(size.outWidth, size.outHeight), maxDimensionPx) }
         val decoded = open(uri) { BitmapFactory.decodeStream(it, null, rough) } ?: return null
         val bitmap = decoded.scaledTo(maxDimensionPx).turned(degrees(uri))
-        check(bitmap, shortSide = min(size.outWidth, size.outHeight))?.let { throw PhotoRejectedException(it) }
+        if (checkQuality) check(bitmap, shortSide = min(size.outWidth, size.outHeight))?.let { throw PhotoRejectedException(it) }
         return ByteArrayOutputStream().use { output ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
             output.toByteArray()
@@ -73,4 +71,11 @@ class ImageCompressor @Inject constructor(
     }.getOrDefault(0)
 
     private fun <T> open(uri: Uri, read: (java.io.InputStream) -> T): T? = context.contentResolver.openInputStream(uri)?.use(read)
+}
+
+/** How far a photo can be halved while it is read, so that its long side still has [atLeast] pixels. Never 0, which is where `inSampleSize` starts. */
+internal fun sampleSize(longSide: Int, atLeast: Int): Int {
+    var size = 1
+    while (longSide / (size * 2) >= atLeast) size *= 2
+    return size
 }

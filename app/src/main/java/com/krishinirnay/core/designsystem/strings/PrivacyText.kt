@@ -15,9 +15,9 @@ val AppStrings.consentLines: List<String> get() = listOf(
         "तुमच्या ऑनलाइन खात्यात: तुमची प्रोफाइल (नाव, फोन, गाव, पिके). का: नवीन फोनवर परत मिळण्यासाठी.",
     ),
     tr(
-        "Sent to our server only when you use it: leaf and pest photos, your question to the assistant, and your crop and district for weather and prices. Photos are not kept there.",
-        "हमारे सर्वर पर सिर्फ़ इस्तेमाल के समय जाता है: पत्ती और कीट की फोटो, सहायक से आपका सवाल, और मौसम व भाव के लिए फसल और ज़िला। फोटो वहाँ नहीं रखी जाती।",
-        "आमच्या सर्व्हरवर फक्त वापरताना जाते: पान व किडीचे फोटो, सहाय्यकाला विचारलेला प्रश्न, आणि हवामान व भावासाठी पीक व जिल्हा. फोटो तिथे ठेवले जात नाहीत.",
+        "Sent to our server only when you use it: leaf and pest photos, your question to the assistant, and your crop and district for weather and prices. Photos are not kept there. Without our server the photos stay on this phone, and only your area (to about 1 km) goes to the weather service Open-Meteo.",
+        "हमारे सर्वर पर सिर्फ़ इस्तेमाल के समय जाता है: पत्ती और कीट की फोटो, सहायक से आपका सवाल, और मौसम व भाव के लिए फसल और ज़िला। फोटो वहाँ नहीं रखी जाती। सर्वर न हो तो फोटो इसी फ़ोन पर रहती है, और मौसम सेवा Open-Meteo को सिर्फ़ आपका इलाका (करीब 1 किमी तक) जाता है।",
+        "आमच्या सर्व्हरवर फक्त वापरताना जाते: पान व किडीचे फोटो, सहाय्यकाला विचारलेला प्रश्न, आणि हवामान व भावासाठी पीक व जिल्हा. फोटो तिथे ठेवले जात नाहीत. सर्व्हर नसेल तर फोटो याच फोनवर राहतात, आणि हवामान सेवा Open-Meteo ला फक्त तुमचा परिसर (सुमारे 1 किमीपर्यंत) जातो.",
     ),
     tr(
         "We never sell your data. Other farmers never see your name, phone number or exact place.",

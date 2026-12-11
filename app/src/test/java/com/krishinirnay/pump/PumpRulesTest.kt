@@ -32,6 +32,14 @@ class PumpRulesTest {
     fun `manual never starts by itself`() = assertEquals(PumpStep.Stay(), next(ready.copy(mode = PumpMode.MANUAL)))
 
     @Test
+    fun `a board limited to seconds rests two minutes, a field pump half an hour`() {
+        fun restsFor(maxRunMinutes: Int, minutesAgo: Long) =
+            next(ready.copy(maxRunMinutes = maxRunMinutes), dry.copy(lastRunEndedAt = now - minutesAgo * MINUTE)) == PumpStep.Stay(WaitReason.RESTING)
+        assertEquals(listOf(true, false), listOf(restsFor(1, 1), restsFor(1, 3)))
+        PumpRules.MAX_RUN_CHOICES.forEach { assertEquals(listOf(true, false), listOf(restsFor(it, 29), restsFor(it, 31))) }
+    }
+
+    @Test
     fun `auto waits, and says why`() {
         val cases = listOf(
             Triple(ready.copy(lastSeen = now - 3 * MINUTE), dry, WaitReason.DEVICE_SILENT),
