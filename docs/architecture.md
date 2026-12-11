@@ -14,7 +14,7 @@ Two components live in this repo:
 - **Mock vs Live mode**: both are implementations of the same `FieldStateRepository` interface, switched at runtime via a `flatMapLatest` on the selected mode — never a DI graph rebuild or Activity restart.
 - **Decision Engine is pure Kotlin**: no Android, Firebase, or network imports. It's the one piece of "AI" that must work with zero connectivity, and it's the easiest thing in the app to unit-test exhaustively.
 - **LLM calls are always server-proxied**: neither the Gemini key nor any cloud AI credential is ever bundled into the APK. The app calls its own FastAPI server; the server calls Gemini.
-- **On-device ML (Model 1, irrigation risk)** runs via ONNX Runtime Mobile, bundled as an asset. **Server-side ML (Model 2, disease detection)** runs in `/server`, called over HTTPS.
+- **On-device ML (Model 1, irrigation risk)** runs via ONNX Runtime Mobile, bundled as an asset. **Photo models (leaf check, disease, pest)** run in `/server` when it is reachable and on the phone (`core/ml/PhonePhotoCheck.kt`) when it is not. The phone files are made by `server/training/export_phone_models.py`: same weights at half size, same rules and limits. `core/network/WithoutServer.kt` is the one place that switches, also for weather (`OpenMeteoDirect`).
 - **Offline-first**: DataStore is the single authority for "last known state" shown to the UI; Firebase Realtime Database's own disk persistence is treated purely as a transport optimization, never read directly by ViewModels.
 
 ## Where to look for more detail

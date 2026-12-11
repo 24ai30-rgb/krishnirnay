@@ -82,7 +82,7 @@ Small and marginal farmers in India make daily decisions about irrigation, pest 
      It also notices a wrongly chosen crop: 98 % of the time on lab photos and 68 % on field photos. It wrongly questions a right choice on 0 % of lab and 4–7 % of field photos.
 3. **Decision Engine** (pure Kotlin, on device): combines sensor readings, model outputs and the rain outlook using explicit agronomic thresholds into a `DecisionOutput` (action + risk level + reasons). Fully unit-tested.
 4. **Explanation layer:** a local LLM through Ollama (`gemma3:4b` by default; one model per language can be set in `server/.env`), or Gemma 3 1B on the device. It rewrites the `DecisionOutput` in the farmer's language and cannot override it. Cloud Gemini is an opt-in fallback that is off by default.
-5. **Offline-first delivery:** the last known field, weather and market state is cached on the device (DataStore). Every screen shows whether its data is *Live*, *Cached* or *Unavailable*, and never invents a value.
+5. **Offline-first delivery:** a phone and an ESP32 are enough. Sensors and pump talk to the phone directly, the decision is made on the phone, and leaf and pest photos are checked on the phone with the same models when no server is reachable (240 of 240 held-out photos got the same answer). Weather then comes straight from Open-Meteo. Mandi prices and the chat still need the server. The last known field, weather and market state is cached on the device (DataStore). Every screen shows whether its data is *Live*, *Cached* or *Unavailable*, and never invents a value.
 6. **Evaluation:** automated tests on both sides, plus farmer feedback on decisions that were actually followed.
 
 ## 4. Technology Stack

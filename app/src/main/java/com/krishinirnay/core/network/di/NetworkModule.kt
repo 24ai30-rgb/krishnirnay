@@ -4,16 +4,19 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.krishinirnay.BuildConfig
 import com.krishinirnay.core.llm.ChatApiService
 import com.krishinirnay.core.llm.local.LocalLlmApiService
+import com.krishinirnay.core.ml.PhonePhotoCheck
 import com.krishinirnay.core.network.DeviceLocator
 import com.krishinirnay.core.network.DiseaseApiService
 import com.krishinirnay.core.network.HealthApiService
 import com.krishinirnay.core.network.IrrigationApiService
 import com.krishinirnay.core.network.MarketApiService
+import com.krishinirnay.core.network.OpenMeteoDirect
 import com.krishinirnay.core.network.PestApiService
 import com.krishinirnay.core.network.SensorApiService
 import com.krishinirnay.core.network.ServerLocator
 import com.krishinirnay.core.network.ServerRedirectInterceptor
 import com.krishinirnay.core.network.WeatherApiService
+import com.krishinirnay.core.network.or
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -184,11 +187,12 @@ object NetworkModule {
     @Singleton
     fun provideDiseaseApiService(
         retrofit: Retrofit,
+        phone: PhonePhotoCheck,
     ): DiseaseApiService {
 
         return retrofit.create(
             DiseaseApiService::class.java
-        )
+        ).or(phone)
     }
 
     @Provides
@@ -221,11 +225,12 @@ object NetworkModule {
     @Singleton
     fun providePestApiService(
         retrofit: Retrofit,
+        phone: PhonePhotoCheck,
     ): PestApiService {
 
         return retrofit.create(
             PestApiService::class.java
-        )
+        ).or(phone)
     }
 
     @Provides
@@ -243,11 +248,12 @@ object NetworkModule {
     @Singleton
     fun provideWeatherApiService(
         retrofit: Retrofit,
+        direct: OpenMeteoDirect,
     ): WeatherApiService {
 
         return retrofit.create(
             WeatherApiService::class.java
-        )
+        ).or(direct)
     }
 
     @Provides

@@ -31,7 +31,7 @@ The limits are in `server/app/config.py` (`requests_per_minute`, `heavy_requests
 Two things must never be embedded in the Android APK, because any string in an APK is trivially extractable (`apktool`/`strings`):
 
 1. **The Gemini API key** — a leaked key is a direct billing-abuse/quota-exhaustion risk. Both the Chatbot and the AI Insights "explanation polish" layer call `POST /v1/chat` on this server instead of Gemini directly.
-2. **The trained disease-detection model's inference cost** — running it server-side also means the app doesn't need to bundle a large model file for something that requires network access anyway (a photo upload).
+2. **The trained disease-detection model's inference cost** — the server answers faster than a cheap phone. The app also carries the same models at half size (45 MB) and uses them when no server is reachable.
 
 ## Endpoints
 

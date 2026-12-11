@@ -119,3 +119,17 @@ python eval/evaluate.py pest <folder with one folder per pest>
 ```
 
 The best next step for this project is to fill `server/eval/field_photos/` with 30 or more expert-checked photos per disease from local farms and run the first command.
+
+## The same models on the phone (11 December 2026)
+
+Without a server the app checks photos itself (`core/ml/PhonePhotoCheck.kt`), with the server's models at half file size
+(`server/training/export_phone_models.py`). 240 held-out photos (120 PlantDoc leaves, 120 pests, seed 7), prepared like
+the app does (1024 px, JPEG 80), went through both:
+
+| Photos | Same answer | Largest difference in confidence |
+|---|---|---|
+| 120 leaves | 120 | 0.14 points |
+| 120 pests | 120 | 0.18 points |
+
+Run with the desktop build of the same ONNX Runtime version (1.19.2). Speed and memory on a real phone are not measured
+yet. Three of the photos are in the unit tests (`PhonePhotoCheckTest`).
