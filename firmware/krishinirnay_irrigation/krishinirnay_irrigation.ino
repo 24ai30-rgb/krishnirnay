@@ -1,4 +1,4 @@
-// KrishiNirnay irrigation controller: ESP32 + capacitive soil sensor + relay + DC pump.
+// KrishiNirnay irrigation controller: ESP32 or ESP32-S3 + soil sensor + relay + DC pump, DHT11 optional.
 //
 // The ESP32 owns every irrigation and safety rule, so watering stays safe when
 // the app, the server or Wi-Fi is gone:
@@ -18,12 +18,25 @@
 #include <Preferences.h>
 #include <esp_timer.h>
 #include <esp_system.h>
+#include <DHT.h>      // library "DHT sensor library" by Adafruit
 #include "secrets.h"  // WIFI_SSID / WIFI_PASSWORD: copy secrets.example.h
 
+// Your own calibration can also stand in secrets.h; -1 = not calibrated, then no moisture % is shown.
+#ifndef SOIL_DRY_RAW
+#define SOIL_DRY_RAW -1
+#define SOIL_WET_RAW -1
+#endif
+
 // ---------------- Pins ----------------
-const int SOIL_PIN = 34;        // capacitive sensor AO (ADC1, input-only pin)
-const int RELAY_PIN = 18;       // relay module IN
+#if CONFIG_IDF_TARGET_ESP32S3   // the S3 has no ADC on GPIO34 and no GPIO25
+const int SOIL_PIN = 4;         // soil sensor AO (ADC1)
+const int LED_PIN = 16;         // warning LED
+#else
+const int SOIL_PIN = 34;        // soil sensor AO (ADC1, input-only pin)
 const int LED_PIN = 25;         // warning LED
+#endif
+const int DHT_PIN = 5;          // DHT11 data; nothing connected = temperature and humidity are sent as null
+const int RELAY_PIN = 18;       // relay module IN
 const int STOP_BUTTON_PIN = 0;  // on-board BOOT button = local emergency STOP
 
 // Most single-channel relay modules switch ON when IN is pulled LOW.
@@ -67,6 +80,11 @@ uint32_t maxRuntimeS = 10;
 uint32_t cooldownS = 60;
 int calDry = -1;  // -1 = not calibrated yet; never guessed
 int calWet = -1;
+
+// Air values, NAN = no sensor or a failed reading; never replaced with a made-up number.
+DHT dht(DHT_PIN, DHT11);
+float temperatureC = NAN;
+float humidityPct = NAN;
 
 // Sensor
 int raw = -1;
@@ -265,8 +283,8 @@ void loadPrefs() {
   targetThreshold = prefs.getFloat("target", 55);
   maxRuntimeS = prefs.getUInt("maxrun", 10);
   cooldownS = prefs.getUInt("cooldown", 60);
-  calDry = prefs.getInt("caldry", -1);
-  calWet = prefs.getInt("calwet", -1);
+  calDry = prefs.getInt("caldry", SOIL_DRY_RAW);
+  calWet = prefs.getInt("calwet", SOIL_WET_RAW);
   prefs.end();
 }
 
@@ -446,14 +464,23 @@ void exchangeStatus() {
 }
 
 // Keeps the existing dashboard (POST /api/sensor-data) working.
+String jsonNumber(float value) {
+  return isnan(value) ? String("null") : String(value, 1);
+}
+
 void sendLegacyReading() {
-  if (sensorFault() || isnan(moisturePct)) return;  // never send a made-up value
+  temperatureC = dht.readTemperature();
+  humidityPct = dht.readHumidity();
+  // A faulty or uncalibrated soil sensor is sent as null: never a made-up value.
+  float soil = sensorFault() ? NAN : moisturePct;
+  if (isnan(soil) && isnan(temperatureC) && isnan(humidityPct)) return;
   HTTPClient http;
   if (!http.begin(serverBase + "/api/sensor-data")) return;
   http.setConnectTimeout(1500);
   http.setTimeout(1500);
   http.addHeader("Content-Type", "application/json");
-  http.POST("{\"temperature\":null,\"humidity\":null,\"soil_moisture\":" + String(moisturePct, 1) + "}");
+  http.POST("{\"temperature\":" + jsonNumber(temperatureC) + ",\"humidity\":" + jsonNumber(humidityPct) +
+            ",\"soil_moisture\":" + jsonNumber(soil) + ",\"soil_raw\":" + String(raw) + "}");
   http.end();
 }
 
@@ -573,6 +600,7 @@ void setup() {
   timerArgs.name = "pump_cutoff";
   esp_timer_create(&timerArgs, &cutoffTimer);
 
+  dht.begin();
   analogReadResolution(12);
   analogSetPinAttenuation(SOIL_PIN, ADC_11db);
   cooldownStartedAt = millis();  // no AUTO watering right after a restart (breaks brownout loops)

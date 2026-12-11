@@ -15,15 +15,19 @@ Soil sensor ──► ESP32 ──(Wi-Fi, status every 1 s)──► FastAPI ser
 - Each second it POSTs its status to `/api/irrigation/device/status`. The reply holds at most one command as `key=value` lines.
 - The app shows the pump state **the ESP32 reports**. A command counts as done only when the ESP32's next report confirms it.
 - A command that isn't confirmed within 10 s is dropped, so a "Pump ON" can never fire late. Commands sent before an ESP32 restart are dropped too.
-- The ESP32 still POSTs `/api/sensor-data` every 5 s, so the existing dashboard keeps working. It sends a value only when the reading is valid and calibrated.
+- The ESP32 still POSTs `/api/sensor-data` every 5 s, so the existing dashboard keeps working. Any sensor that is missing, faulty or not calibrated is sent as `null`, never as a made-up number.
 
 ## 1. Wiring
+
+**ESP32-S3 boards** use other pins for two of these; the sketch picks them by itself from the selected board:
+soil sensor AO → **GPIO4**, red LED → **GPIO16**. Everything else is the same on both.
 
 | From | To | Notes |
 |---|---|---|
 | Soil sensor VCC | ESP32 **3V3** | |
 | Soil sensor GND | ESP32 **GND** | |
 | Soil sensor AO | ESP32 **GPIO34** | input-only ADC1 pin, works while Wi-Fi is on |
+| DHT11 data (optional) | ESP32 **GPIO5** | its VCC to 3V3, GND to GND. Without it, temperature and humidity are sent as "not available" |
 | Relay module VCC | **separate regulated 5 V supply +** | never the ESP32 3V3 pin |
 | Relay module GND | 5 V supply − **and** ESP32 GND | common ground, so the IN signal has a reference |
 | Relay module IN | ESP32 **GPIO18** | |
@@ -44,7 +48,7 @@ LED meaning: **fast blink** = sensor fault, **slow blink** = no server, **steady
 ## 2. Flash the firmware
 
 1. Copy `secrets.example.h` to `secrets.h` in this folder and put in your Wi-Fi name and password. `secrets.h` is git-ignored.
-2. Arduino IDE → open `krishinirnay_irrigation.ino` → Board **ESP32 Dev Module**, the right COM port → Upload. Close the Serial Monitor first if the upload says the port is busy.
+2. Arduino IDE → open `krishinirnay_irrigation.ino` → Board **ESP32 Dev Module** (or **ESP32S3 Dev Module** for an S3), the right COM port. Install the library **DHT sensor library** by Adafruit first → Upload. Close the Serial Monitor first if the upload says the port is busy.
 3. Serial Monitor at **115200** baud, line ending **New Line**.
 
 Serial commands: `on`, `off`, `stop`, `auto`, `manual`, `dry`, `wet`, `test` (2-second relay pulse).

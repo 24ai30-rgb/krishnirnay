@@ -26,7 +26,9 @@ class SensorData(BaseModel):
     # DHT11 disabled sends null) — never replaced with a made-up number.
     temperature: float | None = None
     humidity: float | None = None
-    soil_moisture: float
+    # Must always be sent; null = the soil sensor is faulty or not calibrated.
+    soil_moisture: float | None
+    soil_raw: int | None = None
 
 
 class SensorResponse(BaseModel):

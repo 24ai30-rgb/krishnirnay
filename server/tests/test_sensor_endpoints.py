@@ -37,3 +37,11 @@ def test_get_local_ip_prefers_matching_subnet_for_client(monkeypatch):
     monkeypatch.setattr(main, "_interface_ips", lambda: ["10.176.211.64", "10.177.208.148"])
     assert main.get_local_ip("10.177.208.27") == "10.177.208.148"
     assert main.get_local_ip("10.176.211.99") == "10.176.211.64"
+
+
+def test_faulty_soil_sensor_keeps_the_air_values_and_shows_no_soil_number():
+    sent = {"temperature": 28.5, "humidity": 73.0, "soil_moisture": None, "soil_raw": 4095}
+    assert client.post("/api/sensor-data", json=sent).status_code == 200
+    data = client.get("/api/latest-sensor").json()["data"]
+    assert data["soil_moisture"] is None
+    assert (data["temperature"], data["humidity"], data["soil_raw"]) == (28.5, 73.0, 4095)

@@ -4,15 +4,16 @@ import com.krishinirnay.core.data.composite.CheckedReading
 import com.krishinirnay.core.data.composite.FieldDecisionResolver
 import com.krishinirnay.core.data.local.FieldStateCache
 import com.krishinirnay.core.data.model.DecisionOutput
+import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.network.LiveFieldStateRepositoryImpl
 import com.krishinirnay.core.data.repository.SettingsRepository
-import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.decision.RecommendationOutcome
 import com.krishinirnay.core.fertilizer.FertilizerRecommendation
 import com.krishinirnay.core.network.SensorApiService
 import com.krishinirnay.core.network.dto.LatestSensorResponseDto
 import com.krishinirnay.core.network.dto.SensorDataDto
+import com.krishinirnay.core.sensor.SensorLimits
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -173,4 +174,26 @@ class LiveFieldStateRepositoryImplTest {
 
         assertEquals(distinctiveDecision(), repo.fieldState.value.decision)
     }
+
+    @Test
+    fun `a faulty soil sensor sent as null reaches the sensor check as impossible, and the air values stay`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val sensorApiService = mockk<SensorApiService>()
+            val fieldStateCache = mockk<FieldStateCache>(relaxed = true)
+            val fieldDecisionResolver = mockk<FieldDecisionResolver>()
+            coEvery { fieldDecisionResolver.check(any(), any(), any(), any()) } answers { CheckedReading(secondArg(), emptyList()) }
+            every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns stubDecision()
+            coEvery { fieldStateCache.load(any()) } returns null
+            val body = Json { ignoreUnknownKeys = true }.decodeFromString(
+                LatestSensorResponseDto.serializer(), """{"data":{"temperature":28.5,"humidity":73.5,"soil_moisture":null,"soil_raw":4095}}""",
+            )
+            coEvery { sensorApiService.getLatestSensor() } returns Response.success(body)
+
+            val repo = LiveFieldStateRepositoryImpl(backgroundScope, sensorApiService, fieldStateCache, mockk(relaxed = true), fieldDecisionResolver)
+
+            val sensors = repo.fieldState.value.sensors
+            assertEquals(false, sensors.soilMoisturePct in SensorLimits.SOIL_PCT)
+            assertEquals(28.5f, sensors.temperatureC)
+            assertEquals(true, repo.fieldState.value.deviceStatus.isOnline)
+        }
 }

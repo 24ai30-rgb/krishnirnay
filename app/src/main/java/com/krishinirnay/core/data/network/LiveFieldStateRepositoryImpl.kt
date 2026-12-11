@@ -154,7 +154,8 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
             val timestamp = parseTimestamp(data.timestamp)
 
             val raw = SensorReading(
-                soilMoisturePct = data.soil_moisture,
+                // Outside the possible range on purpose: the sensor check below then reports the soil sensor as faulty.
+                soilMoisturePct = data.soil_moisture ?: -1f,
                 temperatureC = data.temperature,
                 humidityPct = data.humidity,
                 timestamp = timestamp,
