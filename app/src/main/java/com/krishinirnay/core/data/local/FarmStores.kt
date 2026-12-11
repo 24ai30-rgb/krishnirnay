@@ -3,8 +3,11 @@ package com.krishinirnay.core.data.local
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.krishinirnay.core.common.ApplicationScope
+import com.krishinirnay.core.diary.Diary
+import com.krishinirnay.core.diary.DiaryEntry
 import com.krishinirnay.core.fertilizer.SoilHealthCard
 import com.krishinirnay.core.followup.FollowUp
+import com.krishinirnay.core.loss.LossState
 import com.krishinirnay.core.privacy.PrivacyChoices
 import com.krishinirnay.core.pump.PumpRun
 import com.krishinirnay.core.pump.PumpSettings
@@ -47,6 +50,16 @@ class FarmStores @Inject constructor(
     /** One line per day: what the engine said about water. The savings tracker reads it. */
     val dailyAdvice = store("daily_advice_v1", ListSerializer(DayAdvice.serializer()), emptyList())
 
+    /** At most [Diary.MAX_ENTRIES]; the photos are files in the app's `diary` folder. */
+    val diary = store("diary_v1", ListSerializer(DiaryEntry.serializer()), emptyList())
+
+    /** The crop-damage case the farmer is reporting. Mock Mode has its own, so a demo can't overwrite a real one. */
+    val loss = store("crop_loss_v1", LossState.serializer(), LossState())
+    val lossDemo = store("crop_loss_demo_v1", LossState.serializer(), LossState())
+
+    /** People the farmer sends today's decision to. */
+    val family = store("family_v1", ListSerializer(FamilyContact.serializer()), emptyList())
+
     val privacy = store("privacy_choices_v1", PrivacyChoices.serializer(), PrivacyChoices())
 
     companion object {
@@ -72,3 +85,6 @@ data class FarmSettings(
 /** One watering of the field: by the pump, or because the farmer tapped "I watered today" ([hours] is not known then). */
 @Serializable
 data class WateringRecord(val atMillis: Long, val litres: Float? = null, val demo: Boolean = false, val hours: Float? = null)
+
+@Serializable
+data class FamilyContact(val name: String, val phone: String)

@@ -40,4 +40,22 @@ object DecisionRules {
     // WeatherState.rainChancePct — not region-specific, so it lives here rather than
     // in a RegionCropRuleSet override.
     const val RAIN_EXPECTED_SOON_AT_OR_ABOVE_PCT = 60f
+
+    /**
+     * "Heavy rain" as the India Meteorological Department defines it: 64.5 to 115.5 mm in 24 hours, for example in
+     * https://internal.imd.gov.in/press_release/20241203_pr_3455.pdf
+     */
+    const val HEAVY_RAIN_MM_PER_DAY = 64.5f
+
+    /**
+     * Spraying stops above 3 m/s = 10.8 km/h: ICAR-Indian Institute of Rice Research in "Indian Farming", June 2026, p. 20,
+     * https://epubs.icar.org.in/index.php/IndFarm/article/download/174270/67831/552293
+     */
+    const val SPRAY_MAX_WIND_KPH = 10.8f
+
+    /** Rain within these hours washes the spray off. TODO(source): 6 hours is from the project brief, no Indian source found yet. */
+    const val SPRAY_DRY_HOURS = 6L
+
+    /** TODO(source): no citable limit found, so the humidity is shown but not judged. */
+    val SPRAY_MAX_HUMIDITY_PCT: Float? = null
 }

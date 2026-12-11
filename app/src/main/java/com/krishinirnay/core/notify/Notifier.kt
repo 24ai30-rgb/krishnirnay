@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.krishinirnay.MainActivity
@@ -16,9 +17,15 @@ import com.krishinirnay.core.designsystem.strings.answerText
 import com.krishinirnay.core.designsystem.strings.appStringsFor
 import com.krishinirnay.core.designsystem.strings.didItWork
 import com.krishinirnay.core.designsystem.strings.followUpText
+import com.krishinirnay.core.designsystem.strings.lossRule
+import com.krishinirnay.core.designsystem.strings.lossTimeOver
+import com.krishinirnay.core.designsystem.strings.lossTitle
+import com.krishinirnay.core.designsystem.strings.stormText
+import com.krishinirnay.core.designsystem.strings.stormTitle
 import com.krishinirnay.core.designsystem.strings.tr
 import com.krishinirnay.core.followup.FollowUp
 import com.krishinirnay.core.followup.FollowUpAnswer
+import com.krishinirnay.core.gov.CROP_INSURANCE_HELPLINE
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,6 +52,21 @@ class Notifier @Inject constructor(
             }
         }
     }
+
+    /** Stays with a running countdown until the farmer says it is reported (see LossWorker). */
+    fun lossDeadline(deadlineMillis: Long) {
+        val s = strings
+        show(LOSS_ID, WARNINGS, s.lossTitle, if (deadlineMillis > System.currentTimeMillis()) s.lossRule else s.lossTimeOver) {
+            setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true)
+            setWhen(deadlineMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+            val dial = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$CROP_INSURANCE_HELPLINE"))
+            addAction(0, CROP_INSURANCE_HELPLINE, PendingIntent.getActivity(context, LOSS_ID, dial, PendingIntent.FLAG_IMMUTABLE))
+        }
+    }
+
+    fun closeLossDeadline() = manager.cancel(LOSS_ID)
+
+    fun storm() = strings.let { s -> show(STORM_ID, WARNINGS, s.stormTitle, s.stormText) }
 
     fun closeFollowUp() = manager.cancel(FOLLOW_UP_ID)
 
@@ -78,5 +100,7 @@ class Notifier @Inject constructor(
         const val REMINDERS = "reminders"
         const val WARNINGS = "warnings"
         const val FOLLOW_UP_ID = 1
+        const val LOSS_ID = 2
+        const val STORM_ID = 3
     }
 }
