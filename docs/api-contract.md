@@ -141,13 +141,22 @@ A provider-neutral phone-call flow (`incoming-call`, `language`, `question`, `en
 
 ### Irrigation pump (ESP32 relay control)
 
-The ESP32 runs every irrigation and safety rule. The server only relays at most one command and records what the ESP32 reports. See `firmware/krishinirnay_irrigation/README.md` and `server/app/routers/irrigation.py`.
+The ESP32 runs every irrigation and safety rule. The app talks to it **directly** when both are on the same Wi-Fi (or the ESP32 is on the phone's hotspot), and through the server otherwise. The server only relays at most one command and records what the ESP32 reports. See `firmware/krishinirnay_irrigation/README.md` and `server/app/routers/irrigation.py`.
 
 | Endpoint | Caller | Auth | Purpose |
 |---|---|---|---|
 | `POST /api/irrigation/device/status` | ESP32, every ~1 s | none (LAN device, like `/api/sensor-data`) | Status JSON in; reply is `text/plain` `key=value` lines: empty, or `cmd_id`, `action` and its fields |
 | `GET /v1/irrigation` | app, every 1.5 s | `X-API-Key` | `{device, command, last_pump_on_at, events}`. `device.online` is false after 5 s without a report. `device.soil_status` is `DRY` / `NEEDS WATER` / `MOIST` from the ESP32's own thresholds |
 | `POST /v1/irrigation/commands` | app | `X-API-Key` | `{"action": "pump_on" \| "pump_off" \| "stop" \| "set_mode" \| "set_config" \| "calibrate_dry" \| "calibrate_wet", ...}` |
+
+Directly from the ESP32 (port 80), with the same paths and the same JSON: `GET /api/latest-sensor`, `GET /v1/irrigation`, `POST /v1/irrigation/commands`. A command is answered with its final state (`acked` or `rejected`) at once. Any other path answers `503 needs_server`. The `X-API-Key` header must be present, which keeps web pages out; its value is not checked, so the Wi-Fi password is the real lock.
+
+Finding each other, UDP broadcast on port 4210:
+
+| Question | Who answers |
+|---|---|
+| `KRISHINIRNAY_DEVICE?` | the ESP32: `KRISHINIRNAY_DEVICE:<ip>:80` |
+| `KRISHINIRNAY_DISCOVER` | the server: `KRISHINIRNAY_SERVER:<ip>:8000`. Without a server the ESP32 answers `KRISHINIRNAY_SERVER:<ip>:80` for older apps; the current app ignores port 80 here |
 
 Responses to `POST /v1/irrigation/commands`:
 - `202` with `{id, action, state: "pending"}`. `state` later becomes `acked`, `rejected` (with the ESP32's `result`), or `expired`.

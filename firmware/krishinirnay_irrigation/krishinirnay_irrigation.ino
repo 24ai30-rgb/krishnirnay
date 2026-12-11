@@ -7,13 +7,17 @@
 //   * sensor stuck at an ADC rail, or drier than the DRY calibration => pump OFF + fault
 //   * AUTO starts only after the soil stays dry for DRY_CONFIRM_MS, stops at the
 //     higher target (hysteresis), then waits out the cooldown
-//   * a MANUAL run stops if the server is unreachable for LINK_TIMEOUT_MS
+//   * a MANUAL run stops when neither the app nor the server was heard for LINK_TIMEOUT_MS
 //   * emergency STOP: app button, the BOOT button, or "stop" in the Serial Monitor
+//
+// The phone app talks to the ESP32 directly (same Wi-Fi or the phone's own hotspot); a laptop with the server is
+// optional and gets the same data.
 //
 // README.md in this folder: wiring, the relay test, calibration, test plan.
 
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <WebServer.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <esp_timer.h>
@@ -49,7 +53,9 @@ const unsigned long SAMPLE_INTERVAL_MS = 500;
 const unsigned long STATUS_INTERVAL_MS = 1000;
 const unsigned long LEGACY_SENSOR_INTERVAL_MS = 5000;  // keeps the existing dashboard fed
 const unsigned long DRY_CONFIRM_MS = 3000;    // soil must stay dry this long before AUTO starts
-const unsigned long LINK_TIMEOUT_MS = 10000;  // MANUAL run stops after this long without the server
+const unsigned long LINK_TIMEOUT_MS = 120000; // MANUAL run stops after this long without app or server
+const unsigned long SERVER_LOST_MS = 10000;   // then look for the server again
+const unsigned long SERVER_SEARCH_MS = 8000;  // no server after this long: the board answers older apps itself
 const unsigned long DISCOVERY_INTERVAL_MS = 3000;
 const unsigned long WIFI_RETRY_MS = 15000;
 const unsigned long PRINT_INTERVAL_MS = 5000;
@@ -69,6 +75,7 @@ const int MAX_UNANSWERED_AUTO_RUNS = 3;
 
 Preferences prefs;
 WiFiUDP udp;
+WebServer web(80);
 esp_timer_handle_t cutoffTimer;
 volatile bool cutoffFired = false;
 
@@ -110,8 +117,14 @@ String serverBase;  // "http://ip:port" once discovered
 bool udpReady = false;
 bool statusDue = true;
 String lastCmdId;
+String lastCmdAction;
 String lastCmdResult;
+unsigned long lastLinkOkAt = 0;    // app or server
 unsigned long lastServerOkAt = 0;
+unsigned long searchingSince = 0;
+unsigned long lastAirAt = 0;
+String events[10];                 // newest 10, as JSON, for the list in the app
+int eventCount = 0;
 unsigned long lastStatusAt = 0;
 unsigned long lastLegacyAt = 0;
 unsigned long lastDiscoveryAt = 0;
@@ -121,6 +134,14 @@ unsigned long lastPrintAt = 0;
 
 String bootReason;
 bool stopButtonWasDown = false;
+
+bool clockKnown() { return time(nullptr) > 1700000000; }  // set from the internet
+
+void addEvent(const String& message, bool warning) {
+  if (!clockKnown()) return;  // no time is better than a wrong time
+  events[eventCount++ % 10] = "{\"ts\":" + String((uint32_t)time(nullptr)) + ",\"message\":\"" + message +
+                              "\",\"warning\":" + (warning ? "true" : "false") + "}";
+}
 
 // =====================================================
 // Pump
@@ -145,6 +166,7 @@ void startPump(const String& reason) {
   setRelay(true);
   esp_timer_start_once(cutoffTimer, (uint64_t)maxRuntimeS * 1000000ULL);
   Serial.println("PUMP ON  - " + reason);
+  addEvent("Pump ON (" + reason + ")", false);
 }
 
 void stopPump(const String& reason) {
@@ -164,6 +186,7 @@ void stopPump(const String& reason) {
                      " times in a row without reaching the target - Automatic mode turned OFF, check sensor, pump and water";
   }
   Serial.printf("PUMP OFF - %s (ran %.1f s)\n", lastStopReason.c_str(), lastRunS);
+  addEvent("Pump OFF after " + String(lastRunS, 1) + " s - " + lastStopReason, lastStopReason != reason);
 }
 
 uint32_t cooldownLeftS() {
@@ -231,7 +254,7 @@ void runControl() {
     return;
   }
   if (!autoMode) {
-    if (pumpOn && now - lastServerOkAt >= LINK_TIMEOUT_MS) stopPump("lost connection to the app");
+    if (pumpOn && now - lastLinkOkAt >= LINK_TIMEOUT_MS) stopPump("lost connection to the app");
     return;
   }
   // AUTO keeps running locally without the server/app.
@@ -338,7 +361,7 @@ String applyCommand(const String& action, const String& body) {
     float target = field(body, "target").toFloat();
     long maxRun = field(body, "max_runtime_s").toInt();
     long cooldown = field(body, "cooldown_s").toInt();
-    if (!(dry >= 0 && target <= 100 && dry < target && maxRun >= 1 && maxRun <= 600 && cooldown >= 0 && cooldown <= 3600)) {
+    if (!(dry >= 0 && target <= 100 && dry < target && maxRun >= 1 && maxRun <= 14400 && cooldown >= 0 && cooldown <= 3600)) {
       return "rejected: invalid settings";
     }
     dryThreshold = dry;
@@ -407,6 +430,11 @@ String jsonStr(const String& value) {
   return value.length() ? "\"" + value + "\"" : String("null");
 }
 
+String soilStatus() {
+  if (sensorFault() || isnan(moisturePct)) return "";
+  return moisturePct < dryThreshold ? "DRY" : moisturePct < targetThreshold ? "NEEDS WATER" : "MOIST";
+}
+
 String statusJson() {
   unsigned long now = millis();
   String j = "{";
@@ -433,10 +461,93 @@ String statusJson() {
   j += ",\"last_on_ago_s\":" + (everRan ? String((now - lastStartAt) / 1000) : String("null"));
   j += ",\"last_cmd_id\":" + jsonStr(lastCmdId);
   j += ",\"last_cmd_result\":" + jsonStr(lastCmdResult);
+  j += ",\"online\":true,\"last_seen_s\":0,\"soil_status\":" + jsonStr(soilStatus());
   j += ",\"rssi\":" + String(WiFi.RSSI());
   j += "}";
   return j;
 }
+
+// A faulty or uncalibrated soil sensor is sent as null: never a made-up value.
+String jsonNumber(float value) {
+  return isnan(value) ? String("null") : String(value, 1);
+}
+
+String sensorJson() {
+  return "{\"temperature\":" + jsonNumber(temperatureC) + ",\"humidity\":" + jsonNumber(humidityPct) +
+         ",\"soil_moisture\":" + jsonNumber(sensorFault() ? NAN : moisturePct) + ",\"soil_raw\":" + String(raw) + "}";
+}
+
+// =====================================================
+// The phone app, directly: the same addresses as the server (docs/api-contract.md)
+// =====================================================
+
+// The app always sends this header and a web page cannot, so no website opened on the phone can switch the pump.
+// ponytail: the Wi-Fi password is the real lock; compare the key here if the network is shared with strangers.
+bool fromApp() {
+  if (web.hasHeader("X-API-Key")) {
+    lastLinkOkAt = millis();
+    return true;
+  }
+  web.send(403, "application/json", "{\"detail\":{\"error\":\"forbidden\",\"message\":\"Use the KrishiNirnay app.\"}}");
+  return false;
+}
+
+String commandJson() {
+  if (lastCmdId.isEmpty()) return "null";
+  return "{\"id\":\"" + lastCmdId + "\",\"action\":\"" + lastCmdAction + "\",\"state\":\"" +
+         (lastCmdResult == "ok" ? "acked" : "rejected") + "\",\"result\":" + jsonStr(lastCmdResult) + "}";
+}
+
+// One value out of a flat object like {"action":"set_mode","mode":"AUTO"}.
+String jsonField(const String& body, const String& name) {
+  int at = body.indexOf("\"" + name + "\"");
+  if (at < 0) return "";
+  at = body.indexOf(':', at) + 1;
+  unsigned int end = at;
+  while (end < body.length() && body[end] != ',' && body[end] != '}') end++;
+  String value = body.substring(at, end);
+  value.replace("\"", "");
+  value.trim();
+  return value;
+}
+
+void sendSensorsToApp() {
+  if (fromApp()) web.send(200, "application/json", "{\"data\":" + sensorJson() + "}");
+}
+
+void sendStatusToApp() {
+  if (!fromApp()) return;
+  String list;
+  for (int i = eventCount - 1; i >= 0 && i >= eventCount - 10; i--) {
+    if (list.length()) list += ",";
+    list += events[i % 10];
+  }
+  String lastOn = everRan && clockKnown() ? String((uint32_t)(time(nullptr) - (millis() - lastStartAt) / 1000)) : String("null");
+  web.send(200, "application/json", "{\"device\":" + statusJson() + ",\"command\":" + commandJson() +
+                                        ",\"last_pump_on_at\":" + lastOn + ",\"events\":[" + list + "]}");
+}
+
+void takeCommandFromApp() {
+  if (!fromApp()) return;
+  String body = web.arg("plain");
+  String action = jsonField(body, "action");
+  lastCmdResult = applyCommand(action, "mode=" + jsonField(body, "mode") + "\ndry=" + jsonField(body, "dry_threshold") +
+                                           "\ntarget=" + jsonField(body, "target_threshold") +
+                                           "\nmax_runtime_s=" + jsonField(body, "max_runtime_s") +
+                                           "\ncooldown_s=" + jsonField(body, "cooldown_s"));
+  lastCmdAction = lastCmdResult == "rejected: unknown action" ? String("unknown") : action;
+  lastCmdId = "app" + String(millis());
+  Serial.println("App command " + lastCmdAction + ": " + lastCmdResult);
+  web.send(202, "application/json", commandJson());
+}
+
+void sendNotHere() {
+  web.send(503, "application/json", "{\"detail\":{\"error\":\"needs_server\",\"message\":\"This needs the KrishiNirnay server.\"}}");
+}
+
+// =====================================================
+// The server, when there is one
+// =====================================================
 
 void exchangeStatus() {
   HTTPClient http;
@@ -446,53 +557,58 @@ void exchangeStatus() {
   http.addHeader("Content-Type", "application/json");
   int code = http.POST(statusJson());
   if (code == 200) {
-    lastServerOkAt = millis();
+    lastServerOkAt = lastLinkOkAt = millis();
     String reply = http.getString();
     String id = field(reply, "cmd_id");
     if (id.length() > 0 && id != lastCmdId) {  // same id again = already applied
       String action = field(reply, "action");
       lastCmdResult = applyCommand(action, reply);
+      lastCmdAction = action;
       lastCmdId = id;
       statusDue = true;  // confirm right away
       Serial.println("App command " + action + ": " + lastCmdResult);
     }
-  } else if (millis() - lastServerOkAt >= LINK_TIMEOUT_MS) {
+  } else if (millis() - lastServerOkAt >= SERVER_LOST_MS) {
     Serial.printf("Server unreachable (HTTP %d) - searching again\n", code);
     serverBase = "";
+    searchingSince = millis();
   }
   http.end();
 }
 
 // Keeps the existing dashboard (POST /api/sensor-data) working.
-String jsonNumber(float value) {
-  return isnan(value) ? String("null") : String(value, 1);
-}
-
 void sendLegacyReading() {
-  temperatureC = dht.readTemperature();
-  humidityPct = dht.readHumidity();
-  // A faulty or uncalibrated soil sensor is sent as null: never a made-up value.
-  float soil = sensorFault() ? NAN : moisturePct;
-  if (isnan(soil) && isnan(temperatureC) && isnan(humidityPct)) return;
   HTTPClient http;
   if (!http.begin(serverBase + "/api/sensor-data")) return;
   http.setConnectTimeout(1500);
   http.setTimeout(1500);
   http.addHeader("Content-Type", "application/json");
-  http.POST("{\"temperature\":" + jsonNumber(temperatureC) + ",\"humidity\":" + jsonNumber(humidityPct) +
-            ",\"soil_moisture\":" + jsonNumber(soil) + ",\"soil_raw\":" + String(raw) + "}");
+  http.POST(sensorJson());
   http.end();
 }
 
-// Non-blocking: broadcast, then pick up the reply on a later loop.
-void discoverServer(unsigned long now) {
+void answer(const String& message) {
+  udp.beginPacket(udp.remoteIP(), udp.remotePort());
+  udp.print(message);
+  udp.endPacket();
+}
+
+// Answers the app's "where is the board?", and looks for a server. Non-blocking: replies are picked up on a later loop.
+void serviceDiscovery(unsigned long now) {
   if (udp.parsePacket() > 0) {
     char buffer[128];
     int len = udp.read(buffer, sizeof(buffer) - 1);
     buffer[len > 0 ? len : 0] = '\0';
     String reply(buffer);
+    reply.trim();
     const String prefix = "KRISHINIRNAY_SERVER:";
-    if (reply.startsWith(prefix)) {
+    const String me = WiFi.localIP().toString() + ":80";
+    if (reply == "KRISHINIRNAY_DEVICE?") {
+      answer("KRISHINIRNAY_DEVICE:" + me);
+    } else if (reply == "KRISHINIRNAY_DISCOVER" && udp.remoteIP() != WiFi.localIP() && serverBase.isEmpty() &&
+               now - searchingSince >= SERVER_SEARCH_MS) {
+      answer(prefix + me);  // older apps only know this question; sensors and pump work for them too
+    } else if (reply.startsWith(prefix) && !reply.endsWith(":80")) {
       serverBase = "http://" + reply.substring(prefix.length());
       lastServerOkAt = now;
       statusDue = true;
@@ -500,7 +616,7 @@ void discoverServer(unsigned long now) {
     }
     return;
   }
-  if (now - lastDiscoveryAt >= DISCOVERY_INTERVAL_MS) {
+  if (serverBase.isEmpty() && now - lastDiscoveryAt >= DISCOVERY_INTERVAL_MS) {
     lastDiscoveryAt = now;
     udp.beginPacket(IPAddress(255, 255, 255, 255), DISCOVERY_PORT);
     udp.print("KRISHINIRNAY_DISCOVER");
@@ -520,13 +636,15 @@ void serviceNetwork() {
   }
   if (!udpReady) {
     udpReady = udp.begin(DISCOVERY_PORT) == 1;
+    searchingSince = now;
+    web.begin();
+    configTime(0, 0, "pool.ntp.org", "time.google.com");
     Serial.print("Wi-Fi connected, IP ");
     Serial.println(WiFi.localIP());
   }
-  if (serverBase.isEmpty()) {
-    discoverServer(now);
-    return;
-  }
+  serviceDiscovery(now);
+  web.handleClient();
+  if (serverBase.isEmpty()) return;
   if (statusDue || now - lastStatusAt >= STATUS_INTERVAL_MS) {
     statusDue = false;
     lastStatusAt = now;
@@ -539,7 +657,7 @@ void serviceNetwork() {
 }
 
 // =====================================================
-// LED: fast blink = sensor fault, slow blink = no server, steady = pump running
+// LED: fast blink = sensor fault, slow blink = no app and no server, steady = pump running
 // =====================================================
 
 void updateLed() {
@@ -547,7 +665,7 @@ void updateLed() {
   bool on;
   if (sensorFault()) {
     on = (now / 150) % 2;
-  } else if (serverBase.isEmpty() || now - lastServerOkAt >= LINK_TIMEOUT_MS) {
+  } else if (lastLinkOkAt == 0 || now - lastLinkOkAt >= SERVER_LOST_MS) {
     on = (now / 1000) % 2;
   } else {
     on = pumpOn;
@@ -605,6 +723,13 @@ void setup() {
   analogSetPinAttenuation(SOIL_PIN, ADC_11db);
   cooldownStartedAt = millis();  // no AUTO watering right after a restart (breaks brownout loops)
 
+  const char* wanted[] = {"X-API-Key"};
+  web.collectHeaders(wanted, 1);
+  web.on("/api/latest-sensor", HTTP_GET, sendSensorsToApp);
+  web.on("/v1/irrigation", HTTP_GET, sendStatusToApp);
+  web.on("/v1/irrigation/commands", HTTP_POST, takeCommandFromApp);
+  web.onNotFound(sendNotHere);
+
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -628,6 +753,11 @@ void loop() {
   if (now - lastSampleAt >= SAMPLE_INTERVAL_MS) {
     lastSampleAt = now;
     readSensor();
+  }
+  if (lastAirAt == 0 || now - lastAirAt >= LEGACY_SENSOR_INTERVAL_MS) {
+    lastAirAt = now;
+    temperatureC = dht.readTemperature();
+    humidityPct = dht.readHumidity();
   }
   runControl();
   updateLed();

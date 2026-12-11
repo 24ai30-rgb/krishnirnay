@@ -66,7 +66,7 @@ class CommandRequest(BaseModel):
     mode: Literal["MANUAL", "AUTO"] | None = None
     dry_threshold: float | None = Field(default=None, ge=0, le=100)
     target_threshold: float | None = Field(default=None, ge=0, le=100)
-    max_runtime_s: int | None = Field(default=None, ge=1, le=600)
+    max_runtime_s: int | None = Field(default=None, ge=1, le=14400)  # 4 h, a real field needs hours
     cooldown_s: int | None = Field(default=None, ge=0, le=3600)
 
     @model_validator(mode="after")

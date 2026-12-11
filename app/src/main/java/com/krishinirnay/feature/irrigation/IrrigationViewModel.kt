@@ -130,7 +130,7 @@ internal fun validateSettings(dry: String, target: String, maxRuntime: String, c
     return when {
         dryPct !in 0.0..100.0 || targetPct !in 0.0..100.0 -> SettingsProblem.PERCENT_RANGE
         dryPct >= targetPct -> SettingsProblem.ORDER
-        runtime !in 1..600 -> SettingsProblem.RUNTIME_RANGE
+        runtime !in 1..14_400 -> SettingsProblem.RUNTIME_RANGE
         cooldownS !in 0..3600 -> SettingsProblem.COOLDOWN_RANGE
         else -> null
     }

@@ -32,7 +32,7 @@ import com.krishinirnay.core.llm.local.AiProviderCoordinator
 import com.krishinirnay.core.llm.local.LocalLlmRepository
 import com.krishinirnay.core.llm.local.MediaPipeOnDeviceLlmProvider
 import com.krishinirnay.core.llm.local.OnDeviceLlmProvider
-import com.krishinirnay.core.pump.FirebasePump
+import com.krishinirnay.core.pump.LivePump
 import com.krishinirnay.core.pump.MockPump
 import com.krishinirnay.core.pump.PumpDevice
 import dagger.Binds
@@ -129,7 +129,7 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     @LiveSource
-    abstract fun bindFirebasePump(impl: FirebasePump): PumpDevice
+    abstract fun bindLivePump(impl: LivePump): PumpDevice
 
     @Binds
     @Singleton

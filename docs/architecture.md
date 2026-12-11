@@ -7,7 +7,7 @@ Two components live in this repo:
 - **`/app`** — Android app. Kotlin + Jetpack Compose, MVVM + StateFlow, Hilt DI, package-by-feature. One `FieldStateRepository` is the single source of truth every screen reads from (Mock or Firebase-backed, switchable at runtime) — this is what keeps Dashboard/Alerts/AI Insights risk always in agreement.
 - **`/server`** — FastAPI inference backend. Serves crop disease detection (Model 2) and proxies Gemini calls for the chatbot and AI Insights explanation polish. The Gemini API key lives **only** here, never in the app — see `api-contract.md` for why.
 
-- **`/firmware`** — two ESP32 sketches: `krishinirnay_irrigation` (soil sensor + small pump on the farm's own Wi-Fi, talks to `/server`) and `esp32_pump` (farm pump over the internet, talks to the Firebase Realtime Database; contract in `firebase-schema.md`).
+- **`/firmware`** — two ESP32 sketches: `krishinirnay_irrigation` (soil sensor + small pump on the farm's own Wi-Fi or the phone's hotspot; the app talks to it directly, `/server` is optional) and `esp32_pump` (farm pump over the internet, talks to the Firebase Realtime Database; contract in `firebase-schema.md`).
 
 ## Key architectural decisions
 

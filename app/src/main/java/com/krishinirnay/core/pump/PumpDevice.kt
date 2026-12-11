@@ -3,7 +3,7 @@ package com.krishinirnay.core.pump
 import kotlinx.coroutines.flow.StateFlow
 
 enum class PumpLinkState {
-    /** No Realtime Database address in this build, or nobody is logged in. */
+    /** No pump device has answered over Wi-Fi, and none is set up over the internet. */
     NOT_SET_UP,
     CONNECTING,
     NO_INTERNET,
@@ -21,7 +21,7 @@ data class PumpCommand(
     val waitForPower: Boolean? = null,
 )
 
-/** The way to the pump: the demo pump in Mock Mode, the Realtime Database in Live Mode. */
+/** The way to the pump: the demo pump in Mock Mode, Wi-Fi or the Realtime Database in Live Mode (see [LivePump]). */
 interface PumpDevice {
     val link: StateFlow<PumpLink>
 

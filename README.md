@@ -37,7 +37,7 @@ Small and marginal farmers in India make daily decisions about irrigation, pest 
 | Area | What the farmer gets |
 |---|---|
 | **Dashboard** | Today's decision, risk level, the reasons behind it, a fertilizer hint and today's mandi price |
-| **Live monitoring** | Soil moisture from an ESP32 over Wi-Fi (it finds the laptop server by UDP discovery). Shows "—" / *No reading yet* instead of fake numbers, plus a full **Mock/Simulation mode** for demos without hardware |
+| **Live monitoring** | Soil moisture, temperature and humidity from an ESP32, straight to the phone: give the board power, keep the phone's hotspot on, and the app finds it by itself. No laptop needed. Shows "—" / *No reading yet* instead of fake numbers, plus a full **Mock/Simulation mode** for demos without hardware |
 | **Pump control** | Manual and Automatic pump modes, emergency stop, max-runtime cutoff, dry-run protection and an event log. See [firmware/krishinirnay_irrigation/README.md](firmware/krishinirnay_irrigation/README.md) |
 | **Crop health** | Leaf photo → disease class + confidence. 23 classes across apple, corn, pepper, potato and tomato, plus dedicated **soybean** (bacterial blight, frogeye leaf spot, rust, healthy) and **wheat** (stripe/yellow rust, septoria, healthy) models. The farmer picks the crop in the photo (it starts on their own crop), and only that crop's diseases can be the answer. A photo that is not a leaf, or is clearly another crop, gets no disease name |
 | **Pest detection** | Photo → detected pests with bounding boxes (10 pest classes, YOLOv8s). Clean plants get "no pest", and photos of anything else are turned away |

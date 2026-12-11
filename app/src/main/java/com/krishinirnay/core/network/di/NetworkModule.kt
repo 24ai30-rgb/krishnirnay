@@ -4,6 +4,7 @@ import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFact
 import com.krishinirnay.BuildConfig
 import com.krishinirnay.core.llm.ChatApiService
 import com.krishinirnay.core.llm.local.LocalLlmApiService
+import com.krishinirnay.core.network.DeviceLocator
 import com.krishinirnay.core.network.DiseaseApiService
 import com.krishinirnay.core.network.HealthApiService
 import com.krishinirnay.core.network.IrrigationApiService
@@ -96,11 +97,12 @@ object NetworkModule {
     fun provideOkHttpClient(
         apiKeyInterceptor: Interceptor,
         serverLocator: ServerLocator,
+        deviceLocator: DeviceLocator,
     ): OkHttpClient {
 
         val builder = OkHttpClient.Builder()
-            // USB (adb reverse) first, else the laptop found over Wi-Fi — see ServerLocator.
-            .addInterceptor(ServerRedirectInterceptor(serverLocator))
+            // Sensors and pump: the ESP32 itself. The rest: USB (adb reverse) first, else the laptop found over Wi-Fi.
+            .addInterceptor(ServerRedirectInterceptor(serverLocator, deviceLocator))
             .addInterceptor(apiKeyInterceptor)
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)

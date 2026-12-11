@@ -4,7 +4,11 @@ import kotlinx.serialization.Serializable
 
 /** The farmer's own pump choices that only the app needs. */
 @Serializable
-data class PumpSettings(val stopAtMoisturePct: Float = PumpRules.DEFAULT_STOP_AT_PCT)
+data class PumpSettings(
+    val stopAtMoisturePct: Float = PumpRules.DEFAULT_STOP_AT_PCT,
+    /** AUTO for the pump device over Wi-Fi. The phone keeps it, because the phone decides. */
+    val wifiAuto: Boolean = false,
+)
 
 /** One run of the pump. [endMillis] is null while it runs. */
 @Serializable
