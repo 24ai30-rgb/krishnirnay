@@ -1,23 +1,24 @@
 from pathlib import Path
 
 import numpy as np
+import onnxruntime as ort
 from ai_edge_litert.interpreter import Interpreter
 from PIL import Image
+
+from app.services.photo_gate import PhotoRejected, require_leaf
 
 
 # ============================================================
 # MODEL PATH
 # ============================================================
-# TFLite, not the original .keras — full TensorFlow alone costs ~300MB+ RAM
-# just to import, which doesn't fit a free-tier host's 512MB budget. This
-# runs the identical trained weights (float32, no quantization) through the
-# lightweight LiteRT interpreter instead: verified numerically equivalent to
-# the original Keras model (max abs diff ~5e-6, identical top-1 class) via a
-# one-time conversion script, not re-run at import time.
+# MobileNetV3 trained on lab AND field photos (training/train_field_disease.py).
+# The first model (disease_model_finetuned_best.keras) had seen lab photos only:
+# on real field leaves 37 % of the diseases it named were right, with this one 86 %.
+# The .keras file stays because the soybean and wheat heads are trained from it.
 
 BASE_DIR = Path(__file__).resolve().parent
 
-MODEL_PATH = BASE_DIR / "disease_model_finetuned_best.tflite"
+MODEL_PATH = BASE_DIR / "disease_model_v2.onnx"
 
 
 # ============================================================
@@ -61,10 +62,11 @@ CLASS_NAMES = [
 
 print("Loading KrishiNirnay Disease Model...")
 
-_interpreter = Interpreter(model_path=str(MODEL_PATH))
-_interpreter.allocate_tensors()
-_input_details = _interpreter.get_input_details()[0]
-_output_details = _interpreter.get_output_details()[0]
+_session = ort.InferenceSession(str(MODEL_PATH), providers=["CPUExecutionProvider"])
+
+
+def _run_general(image: np.ndarray) -> np.ndarray:
+    return _session.run(None, {"image": image.transpose(0, 3, 1, 2)})[0][0]
 
 print("[OK] Disease model loaded successfully.")
 
@@ -73,7 +75,7 @@ print("[OK] Disease model loaded successfully.")
 # CROP-SPECIFIC MODELS
 # ============================================================
 # The 23-class model has never seen these crops, so a photo of them would always
-# get a wrong apple/tomato/... answer. Each crop model reuses the 23-class
+# get a wrong apple/tomato/... answer. Each crop model reuses the first 23-class
 # model's frozen leaf backbone with its own head — see
 # training/train_crop_disease.py and <crop>_disease_model.json (test accuracy).
 
@@ -89,20 +91,35 @@ CROP_MODELS = {
     ),
 }
 
-_crop_interpreters = {}
+
+
+def _load_tflite(path: Path):
+    interpreter = Interpreter(model_path=str(path))
+    interpreter.allocate_tensors()
+    input_index = interpreter.get_input_details()[0]["index"]
+    output_index = interpreter.get_output_details()[0]["index"]
+
+    def run(image: np.ndarray) -> np.ndarray:
+        interpreter.set_tensor(input_index, image)
+        interpreter.invoke()
+        return interpreter.get_tensor(output_index)[0]
+
+    return run
+
+
+_run_crop = {}
 for _crop in CROP_MODELS:
-    _crop_interpreters[_crop] = Interpreter(model_path=str(BASE_DIR / f"{_crop}_disease_model.tflite"))
-    _crop_interpreters[_crop].allocate_tensors()
+    _run_crop[_crop] = _load_tflite(BASE_DIR / f"{_crop}_disease_model.tflite")
     print(f"[OK] {_crop} disease model loaded successfully.")
 
 
 def _model_for(crop: str | None):
-    """(interpreter, class names, model version) to use for a photo of `crop`."""
+    """(crop in English, model, class names, model version) to use for a photo of `crop`."""
     typed = (crop or "").lower().replace(" ", "")
     for name, (spellings, class_names) in CROP_MODELS.items():
         if typed in spellings:
-            return _crop_interpreters[name], class_names, f"{name}-disease-v1"
-    return _interpreter, CLASS_NAMES, "disease-v1"
+            return name, _run_crop[name], class_names, f"{name}-disease-v1"
+    return typed, _run_general, CLASS_NAMES, "disease-v2"
 
 
 # ============================================================
@@ -112,8 +129,14 @@ def _model_for(crop: str | None):
 IMG_SIZE = (224, 224)
 
 
-def preprocess_image(image_path: str):
+# Below this the model is guessing: say so instead of naming a disease. On held-out
+# field leaves 86 % of the answers above 70 are right, 81 % of those above 50.
+MIN_CONFIDENCE = 70.0
+
+
+def preprocess_image(image_path: str, crop: str = ""):
     image = Image.open(image_path).convert("RGB")
+    require_leaf(image, crop)
 
     image = image.resize(IMG_SIZE)
 
@@ -138,20 +161,24 @@ def preprocess_image(image_path: str):
 
 def predict_disease(image_path: str, crop: str | None = None):
 
-    image = preprocess_image(image_path)
+    crop, run, class_names, model_version = _model_for(crop)
+    image = preprocess_image(image_path, crop)
+    probabilities = run(image)
 
-    interpreter, class_names, model_version = _model_for(crop)
-    interpreter.set_tensor(interpreter.get_input_details()[0]["index"], image)
-    interpreter.invoke()
-    probabilities = interpreter.get_tensor(interpreter.get_output_details()[0]["index"])[0]
+    # The farmer said which crop this is, so only that crop's classes may answer.
+    # Confidence stays the model's raw one: if the leaf looks like another crop it
+    # comes out low, and the app asks for a better photo.
+    allowed = [i for i, name in enumerate(class_names) if name.lower().startswith(crop + "_")]
+    ranked = sorted(allowed or range(len(class_names)), key=lambda i: -probabilities[i])
 
-    predicted_index = int(
-        np.argmax(probabilities)
-    )
+    predicted_index = ranked[0]
 
     confidence = float(
         probabilities[predicted_index] * 100
     )
+
+    if confidence < MIN_CONFIDENCE:
+        raise PhotoRejected("unclear", "Not sure about this leaf. Check the chosen crop, or take a closer, sharper photo.")
 
     predicted_class = class_names[
         predicted_index
@@ -183,9 +210,7 @@ def predict_disease(image_path: str, crop: str | None = None):
     # Top 3 predictions
     # --------------------------------------------------------
 
-    top_indices = np.argsort(
-        probabilities
-    )[-3:][::-1]
+    top_indices = ranked[:3]
 
     top_predictions = []
 

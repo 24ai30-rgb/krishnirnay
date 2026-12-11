@@ -5,6 +5,8 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
+from app.services.photo_gate import shows_pest
+
 # ============================================================
 # MODEL
 # ============================================================
@@ -105,6 +107,8 @@ def predict_pests(image_bytes: bytes) -> dict:
 
     image = Image.open(BytesIO(image_bytes)).convert("RGB")
     orig_w, orig_h = image.size
+    # The detector "finds" a pest on most clean leaves; only trust it when there is an insect to find.
+    pest_visible = shows_pest(image)
 
     padded, scale, pad_x, pad_y = _letterbox(image)
     input_tensor = (np.array(padded, dtype=np.float32) / 255.0).transpose(2, 0, 1)[None, ...]
@@ -117,7 +121,7 @@ def predict_pests(image_bytes: bytes) -> dict:
     class_ids = class_scores.argmax(axis=1)
     confidences = class_scores.max(axis=1)
 
-    keep_mask = confidences >= CONF_THRESHOLD
+    keep_mask = (confidences >= CONF_THRESHOLD) & pest_visible
     boxes_xywh, class_ids, confidences = boxes_xywh[keep_mask], class_ids[keep_mask], confidences[keep_mask]
 
     cx, cy, w, h = boxes_xywh[:, 0], boxes_xywh[:, 1], boxes_xywh[:, 2], boxes_xywh[:, 3]

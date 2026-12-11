@@ -9,6 +9,7 @@ data class DiseaseResponseDto(
     val confidence: Float,
     val status: String,
     val top_predictions: List<TopDiseasePrediction> = emptyList(),
+    val model_version: String = "",
 )
 
 @Serializable

@@ -4,8 +4,9 @@ import android.util.Log
 import com.krishinirnay.core.data.model.DiseaseResult
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.CropHealthRepository
-import com.krishinirnay.core.data.repository.ProfileRepository
 import com.krishinirnay.core.network.DiseaseApiService
+import com.krishinirnay.core.network.PhotoRejectedException
+import com.krishinirnay.core.network.PhotoRejection
 import com.krishinirnay.core.network.dto.DiseaseResponseDto
 import java.io.IOException
 import java.time.Instant
@@ -30,11 +31,11 @@ class CropHealthScanException(message: String, val technicalDetail: String? = nu
 @Singleton
 class CropHealthRepositoryImpl @Inject constructor(
     private val diseaseApiService: DiseaseApiService,
-    private val profileRepository: ProfileRepository,
 ) : CropHealthRepository {
 
     override suspend fun scanImage(
         imageBytes: ByteArray,
+        crop: String,
     ): Result<DiseaseResult> = runCatching {
 
         Log.d(
@@ -84,10 +85,7 @@ class CropHealthRepositoryImpl @Inject constructor(
         val response: Response<DiseaseResponseDto>
 
         try {
-            val crop = profileRepository.profile.value.primaryCrop
-                ?.takeIf { it.isNotBlank() }
-                ?.toRequestBody("text/plain".toMediaType())
-            response = diseaseApiService.predictDisease(part, crop)
+            response = diseaseApiService.predictDisease(part, crop.toRequestBody("text/plain".toMediaType()))
         } catch (error: IOException) {
 
             Log.e(
@@ -180,6 +178,8 @@ class CropHealthRepositoryImpl @Inject constructor(
                 "KRISHI_DISEASE",
                 "Error body = $errorBody",
             )
+
+            PhotoRejection.from(errorBody)?.let { throw PhotoRejectedException(it) }
 
             throw CropHealthScanException(
                 mapErrorMessage(response),
@@ -276,7 +276,7 @@ private fun DiseaseResponseDto.toDomain(): DiseaseResult {
         displayName = displayName,
         confidence = normalizedConfidence,
         riskLevel = riskLevel,
-        modelVersion = "disease-v1",
+        modelVersion = model_version,
         scannedAt = Instant.now(),
     )
 }

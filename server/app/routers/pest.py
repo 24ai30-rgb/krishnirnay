@@ -4,6 +4,7 @@ from PIL import UnidentifiedImageError
 
 from app.core.security import verify_api_key
 from app.routers.disease import MAX_UPLOAD_BYTES
+from app.services.photo_gate import PhotoRejected
 
 router = APIRouter(
     prefix="/v1",
@@ -73,6 +74,9 @@ async def predict_pest(file: UploadFile = File(...)):
 
     except HTTPException:
         raise
+
+    except PhotoRejected as exc:
+        raise HTTPException(status_code=422, detail=exc.detail)
 
     except UnidentifiedImageError:
         raise HTTPException(

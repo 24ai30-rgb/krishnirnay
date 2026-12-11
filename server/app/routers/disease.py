@@ -6,6 +6,7 @@ from PIL import UnidentifiedImageError
 
 from app.core.security import verify_api_key
 from app.services.disease_ai.disease_model import predict_disease
+from app.services.photo_gate import PhotoRejected
 
 
 router = APIRouter(
@@ -59,6 +60,9 @@ async def disease_prediction(
         result = predict_disease(temp_path, crop)
 
         return result
+
+    except PhotoRejected as exc:
+        raise HTTPException(status_code=422, detail=exc.detail) from exc
 
     except UnidentifiedImageError as exc:
         raise HTTPException(

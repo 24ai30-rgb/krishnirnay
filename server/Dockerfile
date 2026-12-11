@@ -10,4 +10,5 @@ COPY app ./app
 # even load, which this image doesn't install) or the source .keras.
 COPY models/agricultural_risk_final.pkl ./models/agricultural_risk_final.pkl
 COPY models/best.onnx ./models/best.onnx
+COPY models/photo_gate.onnx models/photo_gate.json ./models/
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

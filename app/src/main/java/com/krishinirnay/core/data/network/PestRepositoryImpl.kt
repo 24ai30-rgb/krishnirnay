@@ -2,6 +2,8 @@ package com.krishinirnay.core.data.network
 
 import com.krishinirnay.core.data.repository.PestRepository
 import com.krishinirnay.core.network.PestApiService
+import com.krishinirnay.core.network.PhotoRejectedException
+import com.krishinirnay.core.network.PhotoRejection
 import com.krishinirnay.core.network.dto.PestPredictionResponseDto
 import java.io.File
 import javax.inject.Inject
@@ -46,6 +48,7 @@ class PestRepositoryImpl @Inject constructor(
         if (response.isSuccessful && body != null) {
             body
         } else {
+            PhotoRejection.from(response.errorBody()?.string())?.let { throw PhotoRejectedException(it) }
             throw RuntimeException(
                 "Pest prediction failed. HTTP ${response.code()}",
             )

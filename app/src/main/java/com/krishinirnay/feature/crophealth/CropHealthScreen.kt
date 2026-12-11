@@ -21,6 +21,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -65,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.designsystem.components.KnTopBar
+import com.krishinirnay.core.designsystem.components.PhotoRejectedCard
 import com.krishinirnay.core.designsystem.components.RiskBadge
 import com.krishinirnay.core.designsystem.components.RiskBadgeSize
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
@@ -125,11 +129,20 @@ fun CropHealthScreen(
         ) {
 
             // ============================================================
+            // WHICH CROP — decides which disease model answers
+            // ============================================================
+
+            item {
+                CropPicker(selected = uiState.crop, onSelect = viewModel::onCropSelected)
+            }
+
+            // ============================================================
             // SCAN AREA
             // ============================================================
 
             item {
                 ProfessionalScanCard(
+                    enabled = uiState.crop != null,
                     onClick = {
                         photoPicker.launch(
                             androidx.activity.result.PickVisualMediaRequest(
@@ -148,6 +161,16 @@ fun CropHealthScreen(
 
                 item {
                     ProfessionalLoadingCard()
+                }
+
+            // ============================================================
+            // NO LEAF / NOT SURE — an answer, not a failure
+            // ============================================================
+
+            } else if (uiState.rejection != null) {
+
+                item {
+                    PhotoRejectedCard(photo = uiState.previewUri, message = uiState.rejection!!.text(strings))
                 }
 
             // ============================================================
@@ -209,12 +232,28 @@ fun CropHealthScreen(
 // PROFESSIONAL SCAN CARD
 // ========================================================================
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CropPicker(selected: ScanCrop?, onSelect: (ScanCrop) -> Unit) {
+    val strings = LocalAppStrings.current
+    Column {
+        Text(strings.scanWhichCrop, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(strings.scanCropHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScanCrop.entries.forEach { crop ->
+                FilterChip(selected = crop == selected, onClick = { onSelect(crop) }, label = { Text(crop.label(strings)) })
+            }
+        }
+    }
+}
+
 @Composable
 private fun ProfessionalScanCard(
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val c = KrishiTheme.colors
-    HeroCard(modifier = Modifier.enterStagger(0).pressClickable(onClick = onClick)) {
+    HeroCard(modifier = Modifier.enterStagger(0).then(if (enabled) Modifier.pressClickable(onClick = onClick) else Modifier)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(58.dp).background(Color.White.copy(alpha = 0.16f), CircleShape),
@@ -237,7 +276,7 @@ private fun ProfessionalScanCard(
         ) {
             Icon(Icons.Rounded.Image, contentDescription = null, tint = c.onLime, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Choose photo", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = c.onLime)
+            Text(if (enabled) "Choose photo" else LocalAppStrings.current.scanChooseCropFirst, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = c.onLime)
         }
     }
 }

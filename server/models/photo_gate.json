@@ -1,0 +1,58 @@
+{
+  "classes": [
+    "apple",
+    "corn",
+    "pepper",
+    "potato",
+    "soybean",
+    "tomato",
+    "wheat",
+    "other_plant",
+    "pest",
+    "not_plant"
+  ],
+  "held_out": {
+    "blank": {
+      "photos": 60,
+      "right_kind": 1.0
+    },
+    "coco": {
+      "photos": 800,
+      "right_kind": 0.995
+    },
+    "digigreen": {
+      "photos": 330,
+      "right_kind": 0.9697,
+      "crop_right": 0.5526
+    },
+    "pests": {
+      "photos": 452,
+      "right_kind": 0.9912
+    },
+    "plantdoc": {
+      "photos": 643,
+      "right_kind": 1.0,
+      "crop_right": 0.8514
+    },
+    "plantvillage": {
+      "photos": 460,
+      "right_kind": 1.0,
+      "crop_right": 0.9957
+    },
+    "rico": {
+      "photos": 400,
+      "right_kind": 0.98
+    },
+    "soybean": {
+      "photos": 272,
+      "right_kind": 1.0,
+      "crop_right": 0.9926
+    },
+    "wheat": {
+      "photos": 34,
+      "right_kind": 1.0,
+      "crop_right": 1.0
+    }
+  },
+  "onnx_vs_torch_max_abs_diff": 2.384185791015625e-07
+}

@@ -6,6 +6,8 @@ import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.PestRepository
+import com.krishinirnay.core.network.PhotoRejectedException
+import com.krishinirnay.core.network.PhotoRejection
 import com.krishinirnay.core.network.dto.PestPredictionResponseDto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
@@ -20,6 +22,8 @@ data class PestDetectionUiState(
     val isLoading: Boolean = false,
     val result: PestPredictionResponseDto? = null,
     val error: String? = null,
+    /** Set instead of a result when the photo shows neither a plant nor an insect. */
+    val rejection: PhotoRejection? = null,
 )
 
 @HiltViewModel
@@ -75,6 +79,7 @@ class PestDetectionViewModel @Inject constructor(
                     _uiState.value =
                         PestDetectionUiState(
                             isLoading = false,
+                            rejection = (error as? PhotoRejectedException)?.reason,
                             error =
                                 error.message
                                     ?: "Pest detection failed.",

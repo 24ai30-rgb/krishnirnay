@@ -342,7 +342,7 @@ async def lifespan(app: FastAPI):
     # reason. Removed: this is just a version label, not a live handle.
 
     app.state.models_loaded = [
-        "disease-v1",
+        "disease-v2",
         "soybean-disease-v1",
         "wheat-disease-v1",
         "agricultural-risk-v1",

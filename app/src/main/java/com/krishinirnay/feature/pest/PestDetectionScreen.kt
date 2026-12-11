@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
+import com.krishinirnay.core.designsystem.components.PhotoRejectedCard
+import com.krishinirnay.core.designsystem.strings.LocalAppStrings
 import java.io.File
 
 @Composable
@@ -217,6 +219,11 @@ fun PestDetectionScreen(
                             }
                         }
                     }
+                }
+
+                uiState.rejection != null -> item(key = "rejected") {
+                    // The picked photo is already on the card above.
+                    PhotoRejectedCard(photo = null, message = uiState.rejection!!.text(LocalAppStrings.current))
                 }
 
                 uiState.error != null -> item(key = "error") {

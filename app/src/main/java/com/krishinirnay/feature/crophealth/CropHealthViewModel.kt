@@ -6,10 +6,14 @@ import com.krishinirnay.core.data.network.CropHealthScanException
 import androidx.lifecycle.viewModelScope
 import com.krishinirnay.core.data.repository.CropHealthRepository
 import com.krishinirnay.core.data.repository.FieldStateRepository
+import com.krishinirnay.core.data.repository.ProfileRepository
 import com.krishinirnay.core.network.ImageCompressor
+import com.krishinirnay.core.network.PhotoRejectedException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +26,7 @@ class CropHealthViewModel @Inject constructor(
     private val cropHealthRepository: CropHealthRepository,
     private val fieldStateRepository: FieldStateRepository,
     private val imageCompressor: ImageCompressor,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -31,7 +36,33 @@ class CropHealthViewModel @Inject constructor(
     val uiState: StateFlow<CropHealthUiState> =
         _uiState.asStateFlow()
 
+    private var cropChosenByFarmer = false
+    private var scanJob: Job? = null
+
+    init {
+        // Start on the farmer's own crop; their choice on this screen wins after that.
+        viewModelScope.launch {
+            profileRepository.profile.collect { profile ->
+                if (!cropChosenByFarmer) _uiState.update { it.copy(crop = ScanCrop.from(profile.primaryCrop)) }
+            }
+        }
+    }
+
+    /** Changing the crop re-checks the photo already on screen: the old answer was about another crop. */
+    fun onCropSelected(crop: ScanCrop) {
+        cropChosenByFarmer = true
+        if (crop == _uiState.value.crop) return
+        _uiState.update { it.copy(crop = crop) }
+        _uiState.value.previewUri?.let(::onImageSelected)
+    }
+
     fun onImageSelected(uri: Uri) {
+        val crop = _uiState.value.crop
+        if (crop == null) {
+            // Keep the photo: onCropSelected checks it once the crop is known.
+            _uiState.update { it.copy(previewUri = uri, result = null) }
+            return
+        }
 
         // ---------------------------------------------------------
         // SHOW SELECTED IMAGE
@@ -41,6 +72,7 @@ class CropHealthViewModel @Inject constructor(
             it.copy(
                 previewUri = uri,
                 result = null,
+                rejection = null,
                 errorMessage = null,
                 technicalErrorDetail = null,
                 isScanning = true,
@@ -51,7 +83,8 @@ class CropHealthViewModel @Inject constructor(
         // COMPRESS IMAGE
         // ---------------------------------------------------------
 
-        viewModelScope.launch {
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch {
 
             val imageBytes = try {
 
@@ -69,6 +102,7 @@ class CropHealthViewModel @Inject constructor(
 
                 null
             }
+            ensureActive() // replaced by a newer scan: not a read failure
 
             // -----------------------------------------------------
             // IMAGE READ FAILED
@@ -97,9 +131,10 @@ class CropHealthViewModel @Inject constructor(
             // SEND TO FASTAPI
             // -----------------------------------------------------
 
-            cropHealthRepository
-                .scanImage(imageBytes)
+            val scan = cropHealthRepository.scanImage(imageBytes, crop.serverName)
+            ensureActive() // a newer scan replaced this one while it was running
 
+            scan
                 .onSuccess { result ->
 
                     android.util.Log.d(
@@ -134,6 +169,7 @@ class CropHealthViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isScanning = false,
+                            rejection = (throwable as? PhotoRejectedException)?.reason,
                             errorMessage =
                                 throwable.message
                                     ?: "Disease analysis failed. Please try again.",

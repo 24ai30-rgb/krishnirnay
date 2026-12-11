@@ -13,7 +13,7 @@ interface DiseaseApiService {
     @POST("v1/predict/disease")
     suspend fun predictDisease(
         @Part image: MultipartBody.Part,
-        // The farmer's crop picks the model on the server (e.g. "Soybean" -> soybean model).
-        @Part("crop") crop: RequestBody?,
+        // The crop in the photo picks the model on the server (e.g. "Soybean" -> soybean model).
+        @Part("crop") crop: RequestBody,
     ): Response<DiseaseResponseDto>
 }

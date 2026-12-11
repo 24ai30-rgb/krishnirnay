@@ -15,13 +15,13 @@ Two things must never be embedded in the Android APK, because any string in an A
 No auth required.
 
 ```json
-{ "status": "ok", "models_loaded": ["disease-v1"] }
+{ "status": "ok", "models_loaded": ["disease-v2", "soybean-disease-v1", "wheat-disease-v1", "agricultural-risk-v1"] }
 ```
 
 ### `POST /v1/predict/disease`
-`multipart/form-data`, field name `image`, plus an optional text field `crop` (the farmer's primary crop). Server rejects anything above **5MB** with `413`. Client (`CropHealthViewModel`) downscales to ~1024px long edge / JPEG quality ~80 before upload — see architecture notes on the rural-bandwidth loophole.
+`multipart/form-data`, field name `image`, plus an optional text field `crop` (the crop in the photo, chosen on the scan screen). Server rejects anything above **5MB** with `413`. Client (`CropHealthViewModel`) downscales to ~1024px long edge / JPEG quality ~80 before upload — see architecture notes on the rural-bandwidth loophole.
 
-`crop` picks the model: `Soybean` (also `soyabean`, `soya`, `सोयाबीन`, any case/spacing) goes to the 4-class soybean model (`soybean-disease-v1`); `Wheat` (also `gehu`, `gehun`, `गेहूं`, `गहू`) goes to the 3-class wheat model (`wheat-disease-v1`); anything else, or no `crop`, goes to the 23-class model (`disease-v1`).
+`crop` picks the model: `Soybean` (also `soyabean`, `soya`, `सोयाबीन`, any case/spacing) goes to the 4-class soybean model (`soybean-disease-v1`); `Wheat` (also `gehu`, `gehun`, `गेहूं`, `गहू`) goes to the 3-class wheat model (`wheat-disease-v1`); anything else, or no `crop`, goes to the 23-class model (`disease-v2`). When `crop` is one of that model's crops (`Apple`, `Corn`, `Pepper`, `Potato`, `Tomato`), only that crop's classes can be returned; `confidence` stays the model's raw value, so a leaf of another crop comes back low.
 
 Success — `200`:
 ```json
@@ -46,16 +46,40 @@ Failure — `4xx`:
 { "error": "invalid_image", "message": "Could not decode the uploaded file as an image." }
 ```
 
-### `POST /v1/predict/pest` — Phase 2, not implemented
-### `POST /v1/predict/risk-fusion` — Phase 2, not implemented
-
-Both return `501` with a structured body, not a bare 404, so the app can render a "Coming soon" state rather than treating it as a network failure:
-
+Photo turned away — `422`. The server looks at the photo first (`photo_gate.onnx`) and never names a disease for something that is not a leaf:
 ```json
-{ "error": "not_implemented", "message": "Pest detection is a Phase 2 feature." }
+{ "detail": { "error": "not_a_leaf", "message": "No crop leaf found in this photo. Take a clear photo of one leaf." } }
 ```
 
-**The app-side repository methods for these two never call the network at all in Phase 1** — they return a local `ComingSoon` result directly. These endpoints exist purely to lock the HTTP contract early so client and server work could proceed in parallel; the app doesn't depend on them responding.
+| `error` | Meaning |
+|---|---|
+| `not_a_leaf` | Screenshot, person, room, dark photo, ... |
+| `looks_like_pest` | An insect photo: it belongs in Pest Detection |
+| `unclear` | A leaf, but it clearly looks like another crop than `crop`, or the best answer is below 70 % |
+
+The app shows its own translated text for each code (`PhotoRejection.kt`) and does not store anything for a rejected photo.
+
+### `POST /v1/predict/pest`
+`multipart/form-data`, field name `file`, same 5 MB limit.
+
+Success — `200`. `detections` is sorted by confidence (0–1), boxes are in pixels of the uploaded photo:
+```json
+{
+  "success": true,
+  "message": "Pest detection completed.",
+  "model": "YOLOv8",
+  "model_version": "pest-v2",
+  "detected": true,
+  "count": 1,
+  "top_detection": { "class_id": 9, "class_name": "corn_borer", "confidence": 0.91, "bounding_box": { "x1": 40.0, "y1": 52.5, "x2": 210.0, "y2": 180.0 } },
+  "detections": [ "..." ]
+}
+```
+
+A plant without a visible insect returns `"detected": false` and an empty list. A photo of neither a plant nor an insect returns `422` with `"error": "not_a_plant"`.
+
+### `POST /v1/predict/risk-fusion`
+`application/json`: `crop_ID`, `soil_type`, `Seedling_Stage`, `MOI` (soil moisture), `temp`, `humidity`. Returns the risk class with its class probabilities; field types are in `server/app/schemas/risk.py`.
 
 ### `POST /v1/chat`
 `application/json`. Used by both the Chatbot screen and AI Insights' "explanation polish" layer (`mode: "explain"` vs `mode: "chat"`).
