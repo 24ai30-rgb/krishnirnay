@@ -9,7 +9,7 @@ class ChatContext(BaseModel):
     heatRisk: str
     cropHealthRisk: str
     reasons: list[str] = []
-    soilMoisturePct: float
+    soilMoisturePct: float | None = None
     temperatureC: float | None = None
     humidityPct: float | None = None
 

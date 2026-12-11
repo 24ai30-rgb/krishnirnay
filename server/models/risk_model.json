@@ -1,0 +1,587 @@
+{
+ "version": "irrigation-opinion-v2",
+ "sha256": "2463cb3c525bbe46693615d0bb8926dac9f2aaf77c845cb9fc6ac2404afbc970",
+ "inputs": "moisture %, temperature C, humidity %, then 1/0 for each crop, soil and stage in the order below",
+ "crops": [
+  "Carrot",
+  "Chilli",
+  "Potato",
+  "Tomato",
+  "Wheat"
+ ],
+ "soils": [
+  "Alluvial Soil",
+  "Black Soil",
+  "Chalky Soil",
+  "Clay Soil",
+  "Loam Soil",
+  "Red Soil",
+  "Sandy Soil"
+ ],
+ "stages": [
+  "Flowering",
+  "Fruit/Grain/Bulb Formation",
+  "Germination",
+  "Harvest",
+  "Maturation",
+  "Pollination",
+  "Seedling Stage",
+  "Vegetative Growth / Root or Tuber Development"
+ ],
+ "classes": [
+  "NO_WATER_NEEDED",
+  "NEEDS_WATER",
+  "BORDERLINE"
+ ],
+ "trained_on": {
+  "dataset": "https://www.kaggle.com/datasets/chaitanyagopidesi/smart-agriculture-dataset",
+  "file": "cropdata_updated.csv",
+  "rows_in_file": 16411,
+  "rows_used": 16283,
+  "field_data": false
+ },
+ "cross_validation": {
+  "stratified_5_fold": {
+   "accuracy": 0.9955,
+   "macro_f1": 0.9873,
+   "calibration_error": 0.0188
+  },
+  "same_weather_kept_together": {
+   "accuracy": 0.9959,
+   "macro_f1": 0.9887,
+   "calibration_error": 0.0199
+  },
+  "unseen_crop_stage_soil": {
+   "accuracy": 0.9665,
+   "macro_f1": 0.9071,
+   "calibration_error": 0.0079
+  },
+  "unseen_crop": {
+   "accuracy": 0.888,
+   "macro_f1": 0.7283,
+   "calibration_error": 0.0604
+  }
+ },
+ "golden": [
+  {
+   "crop": "Wheat",
+   "soil": "Sandy Soil",
+   "stage": "Fruit/Grain/Bulb Formation",
+   "moisture": 38.0,
+   "temperature": 28.0,
+   "humidity": 71.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Chalky Soil",
+   "stage": "Seedling Stage",
+   "moisture": 48.0,
+   "temperature": 19.0,
+   "humidity": 85.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Chalky Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 79.0,
+   "temperature": 24.0,
+   "humidity": 80.0,
+   "probabilities": [
+    0.99167,
+    0.0,
+    0.00833
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Clay Soil",
+   "stage": "Seedling Stage",
+   "moisture": 16.0,
+   "temperature": 20.0,
+   "humidity": 84.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Carrot",
+   "soil": "Loam Soil",
+   "stage": "Germination",
+   "moisture": 47.0,
+   "temperature": 14.0,
+   "humidity": 90.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Red Soil",
+   "stage": "Seedling Stage",
+   "moisture": 34.0,
+   "temperature": 24.0,
+   "humidity": 80.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Chalky Soil",
+   "stage": "Seedling Stage",
+   "moisture": 59.0,
+   "temperature": 20.0,
+   "humidity": 84.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Alluvial Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 18.0,
+   "temperature": 19.0,
+   "humidity": 85.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Black Soil",
+   "stage": "Germination",
+   "moisture": 86.0,
+   "temperature": 44.0,
+   "humidity": 42.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Red Soil",
+   "stage": "Pollination",
+   "moisture": 48.0,
+   "temperature": 18.0,
+   "humidity": 86.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Clay Soil",
+   "stage": "Pollination",
+   "moisture": 60.0,
+   "temperature": 32.0,
+   "humidity": 61.1,
+   "probabilities": [
+    0.01649,
+    0.97599,
+    0.00753
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Sandy Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 81.0,
+   "temperature": 41.0,
+   "humidity": 32.0,
+   "probabilities": [
+    0.01111,
+    0.01667,
+    0.97222
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Red Soil",
+   "stage": "Pollination",
+   "moisture": 58.0,
+   "temperature": 38.0,
+   "humidity": 37.0,
+   "probabilities": [
+    0.0042,
+    0.97412,
+    0.02168
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Red Soil",
+   "stage": "Germination",
+   "moisture": 55.0,
+   "temperature": 22.0,
+   "humidity": 82.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Black Soil",
+   "stage": "Flowering",
+   "moisture": 24.0,
+   "temperature": 18.0,
+   "humidity": 86.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Clay Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 21.0,
+   "temperature": 13.0,
+   "humidity": 91.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Potato",
+   "soil": "Loam Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 15.0,
+   "temperature": 16.0,
+   "humidity": 88.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Red Soil",
+   "stage": "Germination",
+   "moisture": 28.0,
+   "temperature": 30.0,
+   "humidity": 67.5,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Black Soil",
+   "stage": "Flowering",
+   "moisture": 29.0,
+   "temperature": 20.0,
+   "humidity": 84.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Clay Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 43.0,
+   "temperature": 45.0,
+   "humidity": 18.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Alluvial Soil",
+   "stage": "Pollination",
+   "moisture": 14.0,
+   "temperature": 17.0,
+   "humidity": 87.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Alluvial Soil",
+   "stage": "Harvest",
+   "moisture": 52.0,
+   "temperature": 14.0,
+   "humidity": 90.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Potato",
+   "soil": "Sandy Soil",
+   "stage": "Germination",
+   "moisture": 68.0,
+   "temperature": 22.0,
+   "humidity": 82.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Potato",
+   "soil": "Clay Soil",
+   "stage": "Flowering",
+   "moisture": 98.0,
+   "temperature": 36.0,
+   "humidity": 47.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Red Soil",
+   "stage": "Pollination",
+   "moisture": 52.0,
+   "temperature": 14.0,
+   "humidity": 90.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Red Soil",
+   "stage": "Pollination",
+   "moisture": 23.0,
+   "temperature": 21.0,
+   "humidity": 83.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Black Soil",
+   "stage": "Seedling Stage",
+   "moisture": 17.0,
+   "temperature": 33.0,
+   "humidity": 56.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Potato",
+   "soil": "Clay Soil",
+   "stage": "Germination",
+   "moisture": 29.0,
+   "temperature": 41.0,
+   "humidity": 32.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Carrot",
+   "soil": "Loam Soil",
+   "stage": "Flowering",
+   "moisture": 51.0,
+   "temperature": 31.0,
+   "humidity": 58.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Carrot",
+   "soil": "Sandy Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 39.0,
+   "temperature": 43.0,
+   "humidity": 26.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Carrot",
+   "soil": "Clay Soil",
+   "stage": "Pollination",
+   "moisture": 72.0,
+   "temperature": 34.0,
+   "humidity": 51.0,
+   "probabilities": [
+    0.91145,
+    0.0,
+    0.08855
+   ]
+  },
+  {
+   "crop": "Potato",
+   "soil": "Loam Soil",
+   "stage": "Germination",
+   "moisture": 78.0,
+   "temperature": 16.0,
+   "humidity": 88.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Carrot",
+   "soil": "Clay Soil",
+   "stage": "Pollination",
+   "moisture": 97.0,
+   "temperature": 37.0,
+   "humidity": 40.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Chilli",
+   "soil": "Chalky Soil",
+   "stage": "Vegetative Growth / Root or Tuber Development",
+   "moisture": 59.0,
+   "temperature": 41.0,
+   "humidity": 36.8,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Sandy Soil",
+   "stage": "Seedling Stage",
+   "moisture": 13.0,
+   "temperature": 24.0,
+   "humidity": 80.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Carrot",
+   "soil": "Sandy Soil",
+   "stage": "Flowering",
+   "moisture": 23.0,
+   "temperature": 45.0,
+   "humidity": 18.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Tomato",
+   "soil": "Loam Soil",
+   "stage": "Germination",
+   "moisture": 41.0,
+   "temperature": 20.0,
+   "humidity": 84.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Potato",
+   "soil": "Loam Soil",
+   "stage": "Flowering",
+   "moisture": 27.0,
+   "temperature": 16.0,
+   "humidity": 88.0,
+   "probabilities": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Alluvial Soil",
+   "stage": "Seedling Stage",
+   "moisture": 3.0,
+   "temperature": 25.0,
+   "humidity": 80.0,
+   "probabilities": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "crop": "Wheat",
+   "soil": "Sandy Soil",
+   "stage": "Flowering",
+   "moisture": 37.0,
+   "temperature": 25.0,
+   "humidity": 80.0,
+   "probabilities": [
+    0.0,
+    0.96667,
+    0.03333
+   ]
+  }
+ ]
+}

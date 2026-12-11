@@ -17,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.krishinirnay.core.audit.AuditDecision
+import com.krishinirnay.core.audit.AuditInputs
 import com.krishinirnay.core.audit.AuditMapper
 import com.krishinirnay.core.audit.AuditMapper.toOutcome
 import com.krishinirnay.core.audit.DecisionDiff
 import com.krishinirnay.core.audit.RiskDimension
 import com.krishinirnay.core.audit.humanizeRuleId
+import com.krishinirnay.core.data.model.MoistureSource
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.designsystem.components.RiskBadge
 import com.krishinirnay.core.designsystem.components.RiskBadgeSize
@@ -163,4 +165,11 @@ private fun dimensionLabel(d: RiskDimension) = when (d) {
     RiskDimension.HEAT -> "Heat"
     RiskDimension.CROP_HEALTH -> "Crop health"
     RiskDimension.PEST -> "Pest"
+}
+
+/** "43%", "43% (estimated)" or "not known" — an estimate is never shown like a measurement. */
+internal fun moistureLabel(inputs: AuditInputs): String = when (inputs.moistureSource) {
+    MoistureSource.NONE.name -> "not known"
+    MoistureSource.ESTIMATED.name -> "%.0f%% (estimated)".format(inputs.soilMoisturePct)
+    else -> "%.0f%%".format(inputs.soilMoisturePct)
 }

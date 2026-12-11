@@ -23,7 +23,7 @@ class ChatContextBuilder @Inject constructor() {
         // Always rendered in English regardless of the UI language — this text is
         // internal prompt plumbing sent to Gemini, never shown to the user directly.
         reasons = fieldState.decision.reasons.map(EnglishStrings::textFor),
-        soilMoisturePct = fieldState.sensors.soilMoisturePct,
+        soilMoisturePct = fieldState.sensors.usableMoisturePct,
         temperatureC = fieldState.sensors.temperatureC,
         humidityPct = fieldState.sensors.humidityPct,
     )

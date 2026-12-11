@@ -17,7 +17,8 @@ data class ChatContextDto(
     val heatRisk: String,
     val cropHealthRisk: String,
     val reasons: List<String>,
-    val soilMoisturePct: Float,
+    /** Null when not known. */
+    val soilMoisturePct: Float?,
     val temperatureC: Float?,
     val humidityPct: Float?,
 )

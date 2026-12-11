@@ -1,30 +1,19 @@
 package com.krishinirnay.feature.monitoring
 
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.WindowInsets
-import com.krishinirnay.core.designsystem.motion.pulse
-import com.krishinirnay.core.designsystem.motion.enterStagger
-import com.krishinirnay.core.designsystem.components.GaugeFormat
-import com.krishinirnay.core.designsystem.components.RingGauge
-import com.krishinirnay.core.designsystem.components.HeroCard
-import java.util.Locale
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryStd
@@ -45,18 +34,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.common.toRelativeLabel
+import com.krishinirnay.core.designsystem.components.GaugeFormat
+import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnCard
 import com.krishinirnay.core.designsystem.components.KnTopBar
 import com.krishinirnay.core.designsystem.components.MetricTile
+import com.krishinirnay.core.designsystem.components.RingGauge
+import com.krishinirnay.core.designsystem.components.StatusBadge
+import com.krishinirnay.core.designsystem.motion.enterStagger
+import com.krishinirnay.core.designsystem.motion.pulse
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.historyCharts
+import com.krishinirnay.core.designsystem.strings.noReadingYet
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
+import com.krishinirnay.feature.field.FieldCareCards
 import com.krishinirnay.feature.howitworks.HowItWorksDialog
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -64,6 +63,8 @@ fun LiveMonitoringScreen(
     onNavigateToOfflineMode: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAnalytics: () -> Unit,
+    onNavigateToFarmSetup: () -> Unit,
+    onNavigateToCalibration: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LiveMonitoringViewModel = hiltViewModel(),
 ) {
@@ -89,7 +90,7 @@ fun LiveMonitoringScreen(
             )
         },
     ) { innerPadding ->
-        LiveMonitoringContent(uiState = uiState, strings = strings, onNavigateToAnalytics = onNavigateToAnalytics, modifier = Modifier.padding(innerPadding))
+        LiveMonitoringContent(uiState = uiState, strings = strings, onNavigateToAnalytics = onNavigateToAnalytics, onNavigateToFarmSetup = onNavigateToFarmSetup, onNavigateToCalibration = onNavigateToCalibration, modifier = Modifier.padding(innerPadding))
     }
 }
 
@@ -98,6 +99,8 @@ private fun LiveMonitoringContent(
     uiState: LiveMonitoringUiState,
     strings: AppStrings,
     onNavigateToAnalytics: () -> Unit,
+    onNavigateToFarmSetup: () -> Unit,
+    onNavigateToCalibration: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = KrishiTheme.colors
@@ -147,12 +150,16 @@ private fun LiveMonitoringContent(
                 Spacer(Modifier.size(12.dp))
                 Text(
                     text = uiState.lastUpdatedAt?.let { String.format(strings.lastUpdatedTemplate, it.toRelativeLabel(strings)) }
-                        ?: "No reading from the device yet",
+                        ?: strings.noReadingYet,
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White.copy(alpha = 0.8f),
                 )
             }
         }
+
+        item(key = "status") { StatusBadge(uiState.status) }
+
+        item(key = "care") { FieldCareCards(onOpenFarmSetup = onNavigateToFarmSetup, onOpenCalibration = onNavigateToCalibration) }
 
         item(key = "tiles1") {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().enterStagger(1)) {
@@ -200,7 +207,7 @@ private fun LiveMonitoringContent(
         // The only way into Analytics — its route existed but nothing navigated to it.
         item(key = "history") {
             KnCard(modifier = Modifier.fillMaxWidth().enterStagger(3), onClick = onNavigateToAnalytics) {
-                Text("Sensor history charts →", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text(strings.historyCharts + " →", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             }
         }
     }

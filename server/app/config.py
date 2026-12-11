@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     disease_model_path: str = "models/disease-v1.onnx"
 
     # Actual trained Agricultural Risk Model
-    risk_model_path: str = "models/agricultural_risk_final.pkl"
+    risk_model_path: str = "models/risk_model.onnx"
 
     # ============================================================
     # WEATHER — wires WeatherAPI.com's forecast endpoint

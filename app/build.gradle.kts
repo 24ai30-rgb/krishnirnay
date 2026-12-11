@@ -219,6 +219,7 @@ dependencies {
     // Unit tests
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
+    testImplementation(libs.onnxruntime.jvm)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
 

@@ -30,10 +30,7 @@ data class FarmLocation(
  * Persisted locally via [com.krishinirnay.core.data.local.FarmerProfileStore]
  * (DataStore, JSON) by [com.krishinirnay.core.data.network.FarmerProfileRepositoryImpl]
  * — this is real farmer-entered data, not a demo fixture, and it's the single
- * model both the Profile screen and Farm Setup read/write. [soilType] and
- * [seedlingStage] remain the exact column names the Agricultural Risk ML model
- * expects (see `RiskRepository.predictRisk`) — do not rename without updating
- * that call site too.
+ * model both the Profile screen and Farm Setup read/write.
  */
 data class FarmerProfile(
     val name: String,
@@ -42,9 +39,10 @@ data class FarmerProfile(
     val farmSizeAcres: Float,
     val crops: List<String>,
 
-    // Inputs required by the Agricultural Risk ML model.
-    val soilType: String = "Black Soil",
-    val seedlingStage: String = "Germination",
+    /** A [com.krishinirnay.core.crop.SoilType] key, or the farmer's own words. Blank until they say it: never assumed. */
+    val soilType: String = "",
+    /** A [com.krishinirnay.core.crop.CropStage] key. Blank until the farmer picks one. */
+    val seedlingStage: String = "",
 
     // Farm Setup (Phase 2)
     val farmLocation: FarmLocation = FarmLocation(),

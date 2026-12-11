@@ -203,7 +203,7 @@ private fun Header(event: AuditEvent) {
 private fun InputsBlock(inputs: AuditInputs, source: String) {
     val lines = buildList {
         add("Source: ${sourceLabel(source)}")
-        add("Soil moisture: ${"%.0f".format(inputs.soilMoisturePct)}%")
+        add("Soil moisture: ${moistureLabel(inputs)}")
         add("Temperature: ${inputs.temperatureC?.let { "%.0f°C".format(it) } ?: "not measured"}")
         add("Humidity: ${inputs.humidityPct?.let { "%.0f%%".format(it) } ?: "not measured"}")
         inputs.nitrogenPpm?.let { add("Nitrogen: ${"%.0f".format(it)} ppm") }

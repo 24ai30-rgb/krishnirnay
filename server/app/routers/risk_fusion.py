@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.core.security import verify_api_key
 from app.config import get_settings
 from app.schemas.risk import RiskRequest, RiskResponse
-from app.services.risk_model import AgriculturalRiskModel
+from app.services.risk_model import AgriculturalRiskModel, NotCovered
 
 
 router = APIRouter(
@@ -47,6 +47,15 @@ async def predict_risk(request: RiskRequest) -> RiskResponse:
         )
 
         return RiskResponse(**result)
+
+    except NotCovered as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "not_covered",
+                "message": str(exc),
+            },
+        )
 
     except FileNotFoundError as exc:
         raise HTTPException(

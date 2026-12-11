@@ -3,27 +3,11 @@ package com.krishinirnay.core.data.composite
 import com.krishinirnay.core.crop.Crop
 import com.krishinirnay.core.data.local.FarmStores
 import com.krishinirnay.core.data.model.AppMode
-import com.krishinirnay.core.data.model.MoistureSource
-import com.krishinirnay.core.decision.stormExpected
-import com.krishinirnay.core.fertilizer.FertilizerDoses
-import com.krishinirnay.core.sensor.SensorFault
-import com.krishinirnay.core.sensor.SensorHealth
-import com.krishinirnay.core.sensor.SensorKind
-import com.krishinirnay.core.sensor.SensorHealthState
-import com.krishinirnay.core.sensor.SensorProblem
-import com.krishinirnay.core.sensor.without
-import com.krishinirnay.core.waterbalance.CropWaterTable
-import com.krishinirnay.core.waterbalance.SoilTexture
-import com.krishinirnay.core.waterbalance.SoilWater
-import com.krishinirnay.core.waterbalance.WaterBalance
-import com.krishinirnay.core.waterbalance.Watering
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.DecisionOutput
 import com.krishinirnay.core.data.model.DiseaseResult
 import com.krishinirnay.core.data.model.MarketState
+import com.krishinirnay.core.data.model.MoistureSource
 import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.data.model.SensorReading
 import com.krishinirnay.core.data.repository.MarketRepository
@@ -33,10 +17,27 @@ import com.krishinirnay.core.decision.DecisionEngine
 import com.krishinirnay.core.decision.DecisionInput
 import com.krishinirnay.core.decision.MarketInsight
 import com.krishinirnay.core.decision.region.RegionCropRuleRegistry
+import com.krishinirnay.core.decision.stormExpected
 import com.krishinirnay.core.decision.toRainOutlook
 import com.krishinirnay.core.fertilizer.FertilizerAdvisor
+import com.krishinirnay.core.fertilizer.FertilizerDoses
 import com.krishinirnay.core.fertilizer.FertilizerInput
 import com.krishinirnay.core.ml.IrrigationModelOutput
+import com.krishinirnay.core.sensor.SensorFault
+import com.krishinirnay.core.sensor.SensorHealth
+import com.krishinirnay.core.sensor.SensorHealthState
+import com.krishinirnay.core.sensor.SensorKind
+import com.krishinirnay.core.sensor.SensorProblem
+import com.krishinirnay.core.sensor.without
+import com.krishinirnay.core.waterbalance.CropWaterTable
+import com.krishinirnay.core.waterbalance.GrowthStage
+import com.krishinirnay.core.waterbalance.SoilTexture
+import com.krishinirnay.core.waterbalance.SoilWater
+import com.krishinirnay.core.waterbalance.WaterBalance
+import com.krishinirnay.core.waterbalance.Watering
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -129,13 +130,14 @@ class FieldDecisionResolver @Inject constructor(
         val profile = profileRepository.profile.value
         val weather = weatherRepository.weather.value
         val demo = mode == AppMode.MOCK
-        val crop = Crop.from(profile.primaryCrop) ?: if (demo && profile.primaryCrop.isNullOrBlank()) Crop.COTTON else null
+        // The demo farm: cotton on black soil, growing. Used only in Mock Mode for facts the farmer has not entered.
+        val crop = Crop.from(profile.primaryCrop) ?: Crop.COTTON.takeIf { demo && profile.primaryCrop.isNullOrBlank() }
         return WaterBalance.estimate(
             crop = crop,
-            soil = SoilTexture.from(profile.soilType),
+            soil = SoilTexture.from(profile.soilType) ?: SoilTexture.CLAY.takeIf { demo && profile.soilType.isBlank() },
             latitudeDeg = profile.farmLocation.latitude ?: weather.latitude,
             sowingDate = profile.sowingDate?.atZone(ZoneId.systemDefault())?.toLocalDate(),
-            stage = CropWaterTable.stageFromText(profile.seedlingStage),
+            stage = CropWaterTable.stageFromText(profile.seedlingStage) ?: GrowthStage.DEVELOPMENT.takeIf { demo && profile.seedlingStage.isBlank() },
             days = weather.recentDays,
             waterings = farm.waterings.current.filter { it.demo == demo }.map {
                 Watering(Instant.ofEpochMilli(it.atMillis).atZone(ZoneId.systemDefault()).toLocalDate(), depthMm(it.litres, profile.farmSizeAcres))

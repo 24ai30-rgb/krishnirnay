@@ -54,7 +54,7 @@ class WhatIfViewModel @Inject constructor(
                 profileRepository.profile,
                 weatherRepository.weather,
             ) { field, sync, profile, weather ->
-                if (!AuditMapper.hasDecision(field)) return@combine WhatIfBaseline.Unavailable
+                if (!AuditMapper.hasDecision(field) || field.sensors.usableMoisturePct == null) return@combine WhatIfBaseline.Unavailable
                 val rain = weather.toRainOutlook()
                 val ruleSet = RegionCropRuleRegistry.forRegionAndCrop(profile.farmLocation.state, profile.primaryCrop)
                 val source = sync.toDataSourceStatus()

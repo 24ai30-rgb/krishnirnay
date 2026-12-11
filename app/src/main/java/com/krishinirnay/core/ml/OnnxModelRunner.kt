@@ -13,21 +13,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/**
- * Loads `assets/models/model1_irrigation_rf.onnx` once, lazily, off the
- * main thread. No real trained model file has been provided yet, so
- * session creation is expected to fail until one is added — [run]
- * returns null in that case rather than crashing, and
- * [com.krishinirnay.core.decision.DecisionEngine] already treats a null
- * model output as "fall back to the rule-based threshold," so the app
- * stays fully functional either way.
- */
+/** Runs the bundled `assets/models/risk_model.onnx` on the phone. Loaded once, on first use, off the main thread. */
 @Singleton
 class OnnxModelRunner @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dispatcherProvider: DispatcherProvider,
 ) {
-    private val environment: OrtEnvironment by lazy { OrtEnvironment.getEnvironment() }
     private val loadMutex = Mutex()
     private var session: OrtSession? = null
     private var loadAttempted = false
@@ -37,30 +28,27 @@ class OnnxModelRunner @Inject constructor(
             loadAttempted = true
             session = runCatching {
                 val modelBytes = context.assets.open(MODEL_ASSET_PATH).use { it.readBytes() }
-                environment.createSession(modelBytes)
+                OrtEnvironment.getEnvironment().createSession(modelBytes)
             }.getOrNull()
         }
         session
     }
 
-    /** Returns the raw output tensor's first element as a [FloatArray], or null if the model isn't loaded or inference fails. */
+    /** One row in, the class probabilities out. Null if the model can't be loaded or run: the app works without it. */
     suspend fun run(input: FloatArray): FloatArray? = withContext(dispatcherProvider.default) {
         val activeSession = getSession() ?: return@withContext null
         runCatching {
-            val inputName = activeSession.inputNames.first()
-            OnnxTensor.createTensor(environment, FloatBuffer.wrap(input), longArrayOf(1, input.size.toLong())).use { tensor ->
-                activeSession.run(mapOf(inputName to tensor)).use { result ->
-                    when (val output = result[0].value) {
-                        is Array<*> -> output.firstOrNull() as? FloatArray
-                        is FloatArray -> output
-                        else -> null
-                    }
+            OnnxTensor.createTensor(OrtEnvironment.getEnvironment(), FloatBuffer.wrap(input), longArrayOf(1, input.size.toLong())).use { tensor ->
+                activeSession.run(mapOf(activeSession.inputNames.first() to tensor), setOf(OUTPUT)).use { result ->
+                    @Suppress("UNCHECKED_CAST")
+                    (result[0].value as Array<FloatArray>).first()
                 }
             }
         }.getOrNull()
     }
 
-    private companion object {
-        const val MODEL_ASSET_PATH = "models/model1_irrigation_rf.onnx"
+    companion object {
+        const val MODEL_ASSET_PATH = "models/risk_model.onnx"
+        private const val OUTPUT = "probabilities"
     }
 }

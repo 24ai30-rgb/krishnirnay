@@ -62,7 +62,7 @@ class SensorCheckTest {
     private fun TestScope.farm() = FarmStores(store, backgroundScope)
 
     private fun resolver(farm: FarmStores, forecast: WeatherState = weather(), crop: String = "Cotton"): FieldDecisionResolver {
-        val farmer = FarmerProfile("T", "0", "", 1f, listOf(crop), seedlingStage = "Flowering", farmLocation = FarmLocation("Maharashtra"))
+        val farmer = FarmerProfile("T", "0", "", 1f, listOf(crop), soilType = "Black Soil", seedlingStage = "Flowering", farmLocation = FarmLocation("Maharashtra"))
         val noPrice = MarketState(crop, null, null, null, null, null, null, null, null, DataSourceStatus.UNAVAILABLE)
         return FieldDecisionResolver(
             mockk<ProfileRepository> { every { profile } returns MutableStateFlow(farmer) },

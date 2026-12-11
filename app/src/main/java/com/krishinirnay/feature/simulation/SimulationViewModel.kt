@@ -7,6 +7,7 @@ import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.MockControls
 import com.krishinirnay.core.data.repository.SettingsRepository
 import com.krishinirnay.core.mock.SensorScenario
+import com.krishinirnay.core.sensor.SensorFault
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +39,10 @@ class SimulationViewModel @Inject constructor(
 
     fun applyScenario(scenario: SensorScenario) {
         mockControls?.applySensorScenario(scenario)
+    }
+
+    fun breakSensor(fault: SensorFault) {
+        mockControls?.simulateSensorFault(fault)
     }
 
     fun triggerIrrigation() {

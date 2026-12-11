@@ -146,7 +146,7 @@ private fun AuditRow(event: AuditEvent, hasOutcome: Boolean, onClick: () -> Unit
             )
         }
         Text(
-            "${sourceLabel(event.dataSource)} · soil ${"%.0f".format(event.inputs.soilMoisturePct)}% · " +
+            "${sourceLabel(event.dataSource)} · soil ${moistureLabel(event.inputs)} · " +
                 "${event.inputs.temperatureC?.let { "%.0f".format(it) } ?: "—"}°C · humidity ${event.inputs.humidityPct?.let { "%.0f".format(it) } ?: "—"}%",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

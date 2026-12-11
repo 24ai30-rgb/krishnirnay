@@ -1,14 +1,12 @@
 package com.krishinirnay.feature.insights
 
-import com.krishinirnay.core.data.model.RiskLevel
-import com.krishinirnay.core.decision.ReasonOutcome
-import com.krishinirnay.core.decision.RecommendationOutcome
+import com.krishinirnay.core.data.model.DecisionOutput
+import com.krishinirnay.core.ml.WaterOpinion
 
 data class InsightsUiState(
-    val overallRisk: RiskLevel = RiskLevel.UNKNOWN,
-    val confidencePct: Int = 0,
-    val recommendation: RecommendationOutcome? = null,
+    val decision: DecisionOutput? = null,
+    /** The same explanation in an AI's words, when one answered. Never shown instead of the app's own text. */
     val polishedText: String? = null,
     val isPolished: Boolean = false,
-    val reasons: List<ReasonOutcome> = emptyList(),
+    val secondOpinion: WaterOpinion? = null,
 )

@@ -1,22 +1,8 @@
 package com.krishinirnay.feature.weather
 
-import com.krishinirnay.core.designsystem.motion.pulse
-import com.krishinirnay.core.designsystem.motion.pressClickable
-import com.krishinirnay.core.designsystem.motion.enterStagger
-import com.krishinirnay.core.designsystem.motion.KrishiMotion
-import com.krishinirnay.core.designsystem.components.AnimatedNumber
-import com.krishinirnay.core.designsystem.components.HeroCard
-import kotlin.math.roundToInt
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
@@ -56,26 +43,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.WeatherCondition
 import com.krishinirnay.core.data.model.WeatherState
+import com.krishinirnay.core.designsystem.components.AnimatedNumber
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
 import com.krishinirnay.core.designsystem.components.EmptyState
+import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnButton
 import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
 import com.krishinirnay.core.designsystem.components.StatusBadge
+import com.krishinirnay.core.designsystem.motion.KrishiMotion
+import com.krishinirnay.core.designsystem.motion.enterStagger
+import com.krishinirnay.core.designsystem.motion.pressClickable
+import com.krishinirnay.core.designsystem.motion.pulse
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.weatherSourceText
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,6 +116,11 @@ fun WeatherScreen(
                     }
                 }
                 item(key = "current") { CurrentWeatherCard(weather, strings) }
+                weather.source?.let { source ->
+                    item(key = "source") {
+                        Text(strings.weatherSourceText(source), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
 
                 // Real, rule-based farming interpretation — never generated
                 // when the underlying reading isn't real (see agricultureInsights).

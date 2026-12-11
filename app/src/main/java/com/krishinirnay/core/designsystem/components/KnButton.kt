@@ -1,14 +1,13 @@
 package com.krishinirnay.core.designsystem.components
 
-import com.krishinirnay.core.designsystem.motion.pressScale
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -18,10 +17,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.krishinirnay.core.designsystem.motion.pressScale
 
 /**
  * One consistent button family for the whole app — every screen previously
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.dp
  * real visual weight (retry, view more), [Text] for the lowest-emphasis
  * action (e.g. "Skip").
  *
- * Fixed 52dp height on Primary/Secondary — a real touch target, not just
+ * At least 52dp high on Primary/Secondary (taller when a large phone font wraps the text) — a real touch target, not just
  * "big enough" — matches this app's large-touch-target accessibility
  * principle (see Type.kt's bodyLarge floor). Press feedback comes from
  * Material's own state-layer/ripple — never re-implemented here.
@@ -62,7 +63,7 @@ fun KnButton(
                 Icon(it, contentDescription = null, modifier = Modifier.height(18.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
         }
     }
 
@@ -70,7 +71,7 @@ fun KnButton(
         KnButtonStyle.Primary -> M3Button(
             onClick = onClick,
             enabled = enabled && !loading,
-            modifier = pressModifier.height(52.dp),
+            modifier = pressModifier.heightIn(min = 52.dp),
             interactionSource = source,
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
@@ -78,18 +79,18 @@ fun KnButton(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) { content() }
 
         KnButtonStyle.Secondary -> OutlinedButton(
             onClick = onClick,
             enabled = enabled && !loading,
-            modifier = pressModifier.height(52.dp),
+            modifier = pressModifier.heightIn(min = 52.dp),
             interactionSource = source,
             shape = RoundedCornerShape(50),
             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) { content() }
 
         KnButtonStyle.Text -> TextButton(

@@ -17,7 +17,7 @@ def _build_prompt(request: ChatRequest) -> str:
         f"Water stress: {context.waterStressRisk}\n"
         f"Heat: {context.heatRisk}\n"
         f"Crop health: {context.cropHealthRisk}\n"
-        f"Soil moisture: {context.soilMoisturePct}%\n"
+        f"Soil moisture: {'not known' if context.soilMoisturePct is None else f'{context.soilMoisturePct}%'}\n"
         f"Temperature: {'unknown' if context.temperatureC is None else f'{context.temperatureC}C'}\n"
         f"Humidity: {'unknown' if context.humidityPct is None else f'{context.humidityPct}%'}\n"
         f"Reasons:\n{reasons}\n\n"

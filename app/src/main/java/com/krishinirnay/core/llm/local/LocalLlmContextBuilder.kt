@@ -38,7 +38,7 @@ class LocalLlmContextBuilder @Inject constructor() {
             crop_stage = profile.seedlingStage.ifBlank { null },
             farming_method = profile.irrigationMethod.name,
             soil_type = profile.soilType,
-            soil_moisture_pct = fieldState.sensors.soilMoisturePct,
+            soil_moisture_pct = fieldState.sensors.usableMoisturePct,
             temperature_c = fieldState.sensors.temperatureC,
             humidity_pct = fieldState.sensors.humidityPct,
             weather_status = weather.status.name,

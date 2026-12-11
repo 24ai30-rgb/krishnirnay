@@ -12,6 +12,7 @@ import com.krishinirnay.core.data.repository.SettingsRepository
 import com.krishinirnay.core.data.repository.WeatherRepository
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.appStringsFor
+import com.krishinirnay.core.explain.DecisionExplainer
 import com.krishinirnay.core.llm.local.AiProviderKind
 import com.krishinirnay.core.llm.local.LocalLlmContextBuilder
 import com.krishinirnay.core.llm.local.LocalLlmRepository
@@ -276,15 +277,12 @@ class ChatbotViewModel @Inject constructor(
             RiskLevel.LOW -> strings.chatbotSoilStatusHealthy
             RiskLevel.UNKNOWN -> strings.chatbotSoilStatusUnknown
         }
-        return String.format(strings.chatbotSoilMoistureReplyTemplate, field.sensors.soilMoisturePct, status)
+        val moisture = field.sensors.usableMoisturePct ?: return DecisionExplainer.explainText(field.decision, strings)
+        return String.format(strings.chatbotSoilMoistureReplyTemplate, moisture, status)
     }
 
-    private fun adviceReply(field: FieldState, strings: AppStrings): String = when (field.decision.waterStressRisk) {
-        RiskLevel.HIGH -> String.format(strings.chatbotAdviceIrrigateNowTemplate, 40)
-        RiskLevel.MEDIUM -> String.format(strings.chatbotAdviceIrrigateSoonTemplate, 20)
-        RiskLevel.LOW -> strings.chatbotAdviceNoIrrigationNeeded
-        RiskLevel.UNKNOWN -> strings.chatbotAdviceNotEnoughData
-    }
+    /** The engine's own decision and reasons. It used to say "irrigate for 40 minutes", a number nobody had worked out. */
+    private fun adviceReply(field: FieldState, strings: AppStrings): String = DecisionExplainer.explainText(field.decision, strings)
 
     private fun schemesReply(strings: AppStrings): String {
         val names = schemesRepository.schemes.value.joinToString(", ") { it.name }

@@ -30,6 +30,10 @@ class FarmStores @Inject constructor(
 
     /** Newest last. Real and demo waterings are kept apart by [WateringRecord.demo]. */
     val waterings = store("waterings_v1", ListSerializer(WateringRecord.serializer()), emptyList())
+
+    companion object {
+        const val MAX_WATERINGS = 200
+    }
 }
 
 /** What the farmer tells the app about their pump and watering habit. Everything can stay empty. */

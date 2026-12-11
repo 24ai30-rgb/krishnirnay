@@ -55,6 +55,7 @@ object AuditMapper {
             dataSource = source.name,
             inputs = AuditInputs(
                 soilMoisturePct = state.sensors.soilMoisturePct,
+                moistureSource = state.sensors.moistureSource.name,
                 temperatureC = state.sensors.temperatureC,
                 humidityPct = state.sensors.humidityPct,
                 nitrogenPpm = state.sensors.nitrogenPpm,

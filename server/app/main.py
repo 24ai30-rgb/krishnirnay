@@ -345,7 +345,7 @@ async def lifespan(app: FastAPI):
         "disease-v2",
         "soybean-disease-v1",
         "wheat-disease-v1",
-        "agricultural-risk-v1",
+        "irrigation-opinion-v2",
     ]
 
 

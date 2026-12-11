@@ -8,7 +8,6 @@ import com.krishinirnay.core.network.DiseaseApiService
 import com.krishinirnay.core.network.IrrigationApiService
 import com.krishinirnay.core.network.MarketApiService
 import com.krishinirnay.core.network.PestApiService
-import com.krishinirnay.core.network.RiskApiService
 import com.krishinirnay.core.network.ServerLocator
 import com.krishinirnay.core.network.ServerRedirectInterceptor
 import com.krishinirnay.core.network.SensorApiService
@@ -193,17 +192,6 @@ object NetworkModule {
 
         return retrofit.create(
             DiseaseApiService::class.java
-        )
-    }
-
-    @Provides
-    @Singleton
-    fun provideRiskApiService(
-        retrofit: Retrofit,
-    ): RiskApiService {
-
-        return retrofit.create(
-            RiskApiService::class.java
         )
     }
 

@@ -1,10 +1,5 @@
 package com.krishinirnay.feature.advisory
 
-import com.krishinirnay.core.designsystem.theme.KrishiTheme
-import com.krishinirnay.core.designsystem.motion.enterStagger
-import com.krishinirnay.core.designsystem.components.HeroCard
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Grass
@@ -35,15 +30,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnCard
 import com.krishinirnay.core.designsystem.components.KnTopBar
 import com.krishinirnay.core.designsystem.components.RiskBadge
 import com.krishinirnay.core.designsystem.components.RiskBadgeSize
+import com.krishinirnay.core.designsystem.components.SpeakButton
+import com.krishinirnay.core.designsystem.motion.enterStagger
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
-import com.krishinirnay.core.designsystem.strings.textFor
+import com.krishinirnay.core.designsystem.theme.KrishiTheme
 import com.krishinirnay.feature.howitworks.HowItWorksDialog
 
 @Composable
@@ -91,13 +90,17 @@ fun CropAdvisoryScreen(
                             modifier = Modifier.weight(1f),
                         )
                         Text("${uiState.confidencePct}%", style = MaterialTheme.typography.labelLarge, color = KrishiTheme.colors.lime)
+                        SpeakButton(uiState.explanation.joinToString(" "), tint = Color.White)
                     }
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        text = uiState.aiAdvice?.let(strings::textFor) ?: strings.dashboardGatheringReading,
+                        text = uiState.explanation.firstOrNull() ?: strings.dashboardGatheringReading,
                         style = MaterialTheme.typography.titleLarge,
                         color = Color.White,
                     )
+                    uiState.explanation.drop(1).forEach {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.95f))
+                    }
                     Spacer(Modifier.size(12.dp))
                     RiskBadge(level = uiState.overallRisk, size = RiskBadgeSize.Compact)
                 }
@@ -177,5 +180,6 @@ private fun TaskRow(type: AdvisoryTaskType, title: String, detail: String) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        SpeakButton("$title. $detail")
     }
 }

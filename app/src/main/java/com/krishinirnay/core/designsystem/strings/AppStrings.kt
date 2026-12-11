@@ -161,10 +161,6 @@ class AppStrings {
     var chatbotSoilStatusTrendingLow: String = ""
     var chatbotSoilStatusHealthy: String = ""
     var chatbotSoilStatusUnknown: String = ""
-    var chatbotAdviceIrrigateNowTemplate: String = ""
-    var chatbotAdviceIrrigateSoonTemplate: String = ""
-    var chatbotAdviceNoIrrigationNeeded: String = ""
-    var chatbotAdviceNotEnoughData: String = ""
     var chatbotSchemesReplyTemplate: String = ""
     var chatbotFallbackHelp: String = ""
 
@@ -658,10 +654,6 @@ val EnglishStrings = AppStrings().apply {
     chatbotSoilStatusTrendingLow = "Trending Low"
     chatbotSoilStatusHealthy = "Healthy"
     chatbotSoilStatusUnknown = "Not assessed"
-    chatbotAdviceIrrigateNowTemplate = "Irrigate today for about %d minutes."
-    chatbotAdviceIrrigateSoonTemplate = "Plan to irrigate within the next day for about %d minutes."
-    chatbotAdviceNoIrrigationNeeded = "No irrigation needed today — conditions are healthy."
-    chatbotAdviceNotEnoughData = "Not enough data yet — check back after the first reading."
     chatbotSchemesReplyTemplate = "Based on your farm, these schemes may help: %s"
     chatbotFallbackHelp = "I can help with soil moisture, weather, irrigation advice, and government schemes — tap a suggestion below or ask me about one of those!"
 
@@ -1139,10 +1131,6 @@ val HindiStrings = AppStrings().apply {
     chatbotSoilStatusTrendingLow = "घट रही है"
     chatbotSoilStatusHealthy = "स्वस्थ"
     chatbotSoilStatusUnknown = "मूल्यांकन नहीं"
-    chatbotAdviceIrrigateNowTemplate = "आज लगभग %d मिनट सिंचाई करें।"
-    chatbotAdviceIrrigateSoonTemplate = "अगले दिन के भीतर लगभग %d मिनट सिंचाई की योजना बनाएं।"
-    chatbotAdviceNoIrrigationNeeded = "आज सिंचाई की आवश्यकता नहीं है — स्थितियां स्वस्थ हैं।"
-    chatbotAdviceNotEnoughData = "अभी तक पर्याप्त डेटा नहीं है — पहली रीडिंग के बाद फिर से देखें।"
     chatbotSchemesReplyTemplate = "आपके खेत के लिए ये योजनाएं मददगार हो सकती हैं: %s"
     chatbotFallbackHelp = "मैं मिट्टी की नमी, मौसम, सिंचाई सलाह और सरकारी योजनाओं में मदद कर सकता हूं — नीचे दिए सुझाव पर टैप करें या इनमें से किसी के बारे में पूछें!"
 
@@ -1620,10 +1608,6 @@ val MarathiStrings = AppStrings().apply {
     chatbotSoilStatusTrendingLow = "कमी होत आहे"
     chatbotSoilStatusHealthy = "निरोगी"
     chatbotSoilStatusUnknown = "मूल्यांकन नाही"
-    chatbotAdviceIrrigateNowTemplate = "आज सुमारे %d मिनिटे सिंचन करा."
-    chatbotAdviceIrrigateSoonTemplate = "पुढील दिवसात सुमारे %d मिनिटे सिंचनाचे नियोजन करा."
-    chatbotAdviceNoIrrigationNeeded = "आज सिंचनाची गरज नाही — परिस्थिती निरोगी आहे."
-    chatbotAdviceNotEnoughData = "अजून पुरेसा डेटा नाही — पहिल्या रीडिंगनंतर पुन्हा तपासा."
     chatbotSchemesReplyTemplate = "तुमच्या शेतासाठी या योजना उपयुक्त ठरू शकतात: %s"
     chatbotFallbackHelp = "मी जमिनीतील ओलावा, हवामान, सिंचन सल्ला आणि सरकारी योजनांमध्ये मदत करू शकतो — खालील सूचनेवर टॅप करा किंवा त्यांपैकी एकाबद्दल विचारा!"
 

@@ -9,3 +9,5 @@ fun AppStrings.tr(en: String, hi: String, mr: String): String = when {
     this === MarathiStrings -> mr
     else -> en
 }
+
+val AppStrings.back get() = tr("Back", "वापस", "मागे")

@@ -41,6 +41,8 @@ enum class AuditEventType { FIELD_DECISION, SIMULATION }
 @Serializable
 data class AuditInputs(
     val soilMoisturePct: Float,
+    /** [com.krishinirnay.core.data.model.MoistureSource] name; null on records from before it was kept (those were measured). */
+    val moistureSource: String? = null,
     // null = not measured (soil-only device) — recorded as missing, never as a number.
     val temperatureC: Float? = null,
     val humidityPct: Float? = null,

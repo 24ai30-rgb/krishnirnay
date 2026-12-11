@@ -17,7 +17,6 @@ import com.krishinirnay.core.data.network.LiveFieldStateRepositoryImpl
 import com.krishinirnay.core.data.network.LiveMarketRepositoryImpl
 import com.krishinirnay.core.data.network.LiveWeatherRepositoryImpl
 import com.krishinirnay.core.data.network.PestRepositoryImpl
-import com.krishinirnay.core.data.network.RiskRepositoryImpl
 import com.krishinirnay.core.data.repository.AlertsRepository
 import com.krishinirnay.core.data.repository.AuthRepository
 import com.krishinirnay.core.data.repository.CropHealthRepository
@@ -26,7 +25,6 @@ import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.MarketRepository
 import com.krishinirnay.core.data.repository.PestRepository
 import com.krishinirnay.core.data.repository.ProfileRepository
-import com.krishinirnay.core.data.repository.RiskRepository
 import com.krishinirnay.core.data.repository.SchemesRepository
 import com.krishinirnay.core.data.repository.SettingsRepository
 import com.krishinirnay.core.data.repository.WeatherRepository
@@ -143,12 +141,6 @@ abstract class RepositoryModule {
     abstract fun bindCropHealthRepository(
         impl: CropHealthRepositoryImpl,
     ): CropHealthRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindRiskRepository(
-        impl: RiskRepositoryImpl,
-    ): RiskRepository
 
     @Binds
     @Singleton

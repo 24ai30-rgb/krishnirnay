@@ -3,12 +3,16 @@ package com.krishinirnay.feature.advisory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.krishinirnay.core.data.model.FieldState
+import com.krishinirnay.core.data.model.MoistureSource
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.SettingsRepository
+import com.krishinirnay.core.decision.ReasonOutcome
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.appStringsFor
+import com.krishinirnay.core.designsystem.strings.dataSourceEstimated
 import com.krishinirnay.core.designsystem.strings.textFor
+import com.krishinirnay.core.explain.DecisionExplainer
 import com.krishinirnay.core.fertilizer.FertilizerRecommendation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -42,6 +46,14 @@ class CropAdvisoryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CropAdvisoryUiState())
 }
 
+/** The measured or estimated value with its label, or plainly "not known" — never a 0% that nobody measured. */
+private fun FieldState.wateringText(strings: AppStrings): String {
+    val pct = sensors.usableMoisturePct?.toInt() ?: return strings.textFor(ReasonOutcome.MoistureNotKnown)
+    val text = if (decision.waterStressRisk != RiskLevel.LOW) strings.advisoryIrrigateHighTemplate else strings.advisoryIrrigateLowTemplate
+    val label = if (sensors.moistureSource == MoistureSource.ESTIMATED) " (${strings.dataSourceEstimated})" else ""
+    return String.format(text, pct) + label
+}
+
 private fun FieldState.toAdvisoryUiState(strings: AppStrings): CropAdvisoryUiState {
     // Absent only if this FieldState predates Phase 4B (e.g. a value restored from an
     // older cache entry) — never invented, honestly falls back to "need more data."
@@ -51,11 +63,7 @@ private fun FieldState.toAdvisoryUiState(strings: AppStrings): CropAdvisoryUiSta
     val tasks = listOf(
         AdvisoryTask(
             type = AdvisoryTaskType.IRRIGATE,
-            detail = if (decision.waterStressRisk != RiskLevel.LOW) {
-                String.format(strings.advisoryIrrigateHighTemplate, sensors.soilMoisturePct.toInt())
-            } else {
-                String.format(strings.advisoryIrrigateLowTemplate, sensors.soilMoisturePct.toInt())
-            },
+            detail = wateringText(strings),
         ),
         AdvisoryTask(
             type = AdvisoryTaskType.PEST_CONTROL,
@@ -74,7 +82,7 @@ private fun FieldState.toAdvisoryUiState(strings: AppStrings): CropAdvisoryUiSta
     return CropAdvisoryUiState(
         overallRisk = decision.overallRisk,
         confidencePct = (decision.confidence * 100).toInt(),
-        aiAdvice = decision.recommendation,
+        explanation = DecisionExplainer.explain(decision, strings),
         isOnline = deviceStatus.isOnline,
         tasks = tasks,
     )

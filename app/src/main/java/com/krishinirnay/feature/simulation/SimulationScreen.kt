@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SensorsOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,9 +22,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
+import com.krishinirnay.core.designsystem.components.KnButton
+import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
+import com.krishinirnay.core.designsystem.components.SectionHeader
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.demoFaultLabel
+import com.krishinirnay.core.designsystem.strings.demoFaultsTitle
 import com.krishinirnay.core.mock.SensorScenario
+import com.krishinirnay.core.sensor.SensorFault
 
 /**
  * Lets KRISHINIRNAY be demonstrated and tested end to end without physical
@@ -117,6 +125,14 @@ fun SimulationScreen(
                 ) {
                     Text(strings.simulationReconnect)
                 }
+            }
+
+            item { SectionHeader(strings.demoFaultsTitle) }
+            items(SensorFault.entries, key = { it.name }, contentType = { "fault" }) { fault ->
+                KnButton(
+                    strings.demoFaultLabel(fault), { viewModel.breakSensor(fault) }, Modifier.fillMaxWidth(),
+                    KnButtonStyle.Secondary, enabled = uiState.isMockModeActive, icon = Icons.Rounded.SensorsOff,
+                )
             }
         }
     }

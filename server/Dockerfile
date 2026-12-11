@@ -8,7 +8,7 @@ COPY app ./app
 # to start on first use (file not found). Only the lightweight exported
 # formats ship here — never the original .pt (needs torch/ultralytics to
 # even load, which this image doesn't install) or the source .keras.
-COPY models/agricultural_risk_final.pkl ./models/agricultural_risk_final.pkl
+COPY models/risk_model.onnx models/risk_model.json ./models/
 COPY models/best.onnx ./models/best.onnx
 COPY models/photo_gate.onnx models/photo_gate.json ./models/
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

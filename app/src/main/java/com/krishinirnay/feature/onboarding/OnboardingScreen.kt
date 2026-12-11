@@ -1,16 +1,12 @@
 package com.krishinirnay.feature.onboarding
 
-import com.krishinirnay.core.designsystem.motion.KrishiMotion
-import com.krishinirnay.core.designsystem.components.KnButtonStyle
-import com.krishinirnay.core.designsystem.components.KnButton
-import androidx.compose.foundation.layout.width
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,13 +21,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -47,11 +40,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.krishinirnay.core.crop.CropStage
+import com.krishinirnay.core.crop.SoilType
+import com.krishinirnay.core.designsystem.components.ChoiceChips
+import com.krishinirnay.core.designsystem.components.KnButton
+import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
 import com.krishinirnay.core.designsystem.components.KrishiTextField
 import com.krishinirnay.core.designsystem.components.SproutMark
+import com.krishinirnay.core.designsystem.motion.KrishiMotion
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.cropStageQuestion
+import com.krishinirnay.core.designsystem.strings.nameFor
+import com.krishinirnay.core.designsystem.strings.soilTypeQuestion
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
 
 /**
@@ -250,7 +252,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cropStep(
                 KrishiTextField(strings.onboardingPrimaryCrop, state.primaryCrop, required = true) { v -> viewModel.update { it.copy(primaryCrop = v) } }
                 KrishiTextField(strings.onboardingSecondaryCrop, state.secondaryCrop, optionalLabel = strings.onboardingOptionalLabel) { v -> viewModel.update { it.copy(secondaryCrop = v) } }
                 KrishiTextField(strings.farmSetupCropVariety, state.cropVariety, optionalLabel = strings.onboardingOptionalLabel) { v -> viewModel.update { it.copy(cropVariety = v) } }
-                KrishiTextField(strings.onboardingCropStage, state.cropStage, optionalLabel = strings.onboardingOptionalLabel) { v -> viewModel.update { it.copy(cropStage = v) } }
+                ChoiceChips(strings.cropStageQuestion, CropStage.entries, CropStage.from(state.cropStage), strings::nameFor, { v -> viewModel.update { it.copy(cropStage = v.key) } })
             }
         }
     }
@@ -267,7 +269,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.preferencesStep(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 LanguageToggle(state.language) { v -> viewModel.update { it.copy(language = v) } }
                 KrishiTextField(strings.onboardingFarmingExperience, state.farmingExperienceYearsText, optionalLabel = strings.onboardingOptionalLabel, keyboardType = KeyboardType.Number) { v -> viewModel.update { it.copy(farmingExperienceYearsText = v) } }
-                KrishiTextField(strings.farmSetupSoilType, state.soilType, optionalLabel = strings.onboardingOptionalLabel) { v -> viewModel.update { it.copy(soilType = v) } }
+                ChoiceChips(strings.soilTypeQuestion, SoilType.entries, SoilType.from(state.soilType), strings::nameFor, { v -> viewModel.update { it.copy(soilType = v.key) } })
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(strings.onboardingVoiceAssistance, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Switch(checked = state.voiceAssistanceEnabled, onCheckedChange = { v -> viewModel.update { it.copy(voiceAssistanceEnabled = v) } })

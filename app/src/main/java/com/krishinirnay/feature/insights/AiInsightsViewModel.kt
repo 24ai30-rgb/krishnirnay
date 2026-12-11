@@ -13,25 +13,27 @@ import com.krishinirnay.core.llm.ExplanationService
 import com.krishinirnay.core.llm.local.LocalLlmContextBuilder
 import com.krishinirnay.core.llm.local.LocalLlmRepository
 import com.krishinirnay.core.llm.local.LocalLlmResult
+import com.krishinirnay.core.ml.WaterNeedModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Explanation polish is tried in order: (1) the Local LLM, grounded in the
+ * The explanation itself is made on the phone by [com.krishinirnay.core.explain.DecisionExplainer] and needs no AI.
+ * An AI may only say the same thing in other words, shown below it with a label. That is tried in order: (1) the Local LLM, grounded in the
  * same real profile/weather/market/decision data as the Chatbot (Phase 4E),
  * calling only this app's own server, never a cloud LLM; (2) cloud Gemini
  * (ExplanationService) only if SettingsRepository.cloudFallbackEnabled is
  * explicitly turned on (off by default) and the Local LLM didn't answer.
- * Either way, the plain rule-based recommendation renders immediately and
- * offline-safe — this only ever silently upgrades it, never blocks or shows
- * an error.
+ * Nothing waits for it and no error is shown.
+ *
+ * [WaterNeedModel]'s second opinion is shown next to the decision and never changes it.
  */
 @HiltViewModel
 class AiInsightsViewModel @Inject constructor(
@@ -43,6 +45,7 @@ class AiInsightsViewModel @Inject constructor(
     private val explanationService: ExplanationService,
     private val localLlmRepository: LocalLlmRepository,
     private val localLlmContextBuilder: LocalLlmContextBuilder,
+    private val waterNeedModel: WaterNeedModel,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(InsightsUiState())
@@ -52,14 +55,19 @@ class AiInsightsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            combine(fieldStateRepository.fieldState, profileRepository.profile) { state, profile -> profile to state.sensors }
+                .collect { (profile, sensors) ->
+                    val opinion = waterNeedModel.opinion(profile, sensors)
+                    _uiState.update { it.copy(secondOpinion = opinion) }
+                }
+        }
+
+        viewModelScope.launch {
             fieldStateRepository.fieldState.collect { state ->
                 val stillFreshPolish = _uiState.value.isPolished && polishedForRisk == state.decision.overallRisk
                 _uiState.update {
                     it.copy(
-                        overallRisk = state.decision.overallRisk,
-                        confidencePct = (state.decision.confidence * 100).roundToInt(),
-                        reasons = state.decision.reasons,
-                        recommendation = state.decision.recommendation,
+                        decision = state.decision,
                         polishedText = if (stillFreshPolish) it.polishedText else null,
                         isPolished = stillFreshPolish,
                     )

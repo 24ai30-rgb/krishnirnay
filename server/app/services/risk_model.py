@@ -1,74 +1,40 @@
+"""Second-opinion irrigation model: the same ONNX file the phone runs, so both give the same answer.
+
+It is trained on rule-made practice data, not field measurements (server/training/train_risk_model.py), so it only
+ever gives an opinion. The app's Decision Engine decides.
+"""
+import json
 from pathlib import Path
 
-import joblib
-import pandas as pd
+import numpy as np
+import onnxruntime as ort
+
+
+class NotCovered(ValueError):
+    """The model has never seen this crop, soil or stage, so it has no opinion."""
 
 
 class AgriculturalRiskModel:
-    """
-    Loads the trained KrishiNirnay agricultural risk model once
-    and performs predictions using the original feature names.
-    """
-
     def __init__(self, model_path: str):
-        self.model_path = Path(model_path)
+        path = Path(model_path)
+        self._meta = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        self._session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        self._input = self._session.get_inputs()[0].name
+        self.model_version = self._meta["version"]
 
-        if not self.model_path.exists():
-            raise FileNotFoundError(
-                f"Agricultural risk model not found: {self.model_path}"
-            )
-
-        self.model = joblib.load(self.model_path)
-        self.model_version = "agricultural-risk-v1"
-
-    def predict(
-        self,
-        crop_id: str,
-        soil_type: str,
-        seedling_stage: str,
-        moi: float,
-        temperature: float,
-        humidity: float,
-    ) -> dict:
-        # IMPORTANT:
-        # These column names/order match the training dataset.
-        input_data = pd.DataFrame(
-            [
-                {
-                    "crop_ID": crop_id,
-                    "soil_type": soil_type,
-                    "Seedling_Stage": seedling_stage,
-                    "MOI": moi,
-                    "temp": temperature,
-                    "humidity": humidity,
-                }
-            ]
-        )
-
-        prediction = self.model.predict(input_data)
-        risk_class = int(prediction[0])
-
-        result = {
-            "risk_class": risk_class,
+    def predict(self, crop_id: str, soil_type: str, seedling_stage: str, moi: float, temperature: float, humidity: float) -> dict:
+        row = [moi, temperature, humidity]
+        for kind, value in (("crops", crop_id), ("soils", soil_type), ("stages", seedling_stage)):
+            match = [name.lower() == value.strip().lower() for name in self._meta[kind]]
+            if not any(match):
+                raise NotCovered(f"{value!r} is not one of the {kind} this model knows: {', '.join(self._meta[kind])}")
+            row += match
+        p = self._session.run(["probabilities"], {self._input: np.array([row], dtype=np.float32)})[0][0]
+        best = int(p.argmax())
+        return {
+            "risk_class": best,
+            "meaning": self._meta["classes"][best],
+            "confidence": float(p[best]),
+            "probabilities": {str(i): float(v) for i, v in enumerate(p)},
             "model_version": self.model_version,
         }
-
-        # Return probabilities when the trained model supports them.
-        if hasattr(self.model, "predict_proba"):
-            probabilities = self.model.predict_proba(input_data)[0]
-
-            result["probabilities"] = {
-                str(int(class_id)): float(probability)
-                for class_id, probability in zip(
-                    self.model.classes_,
-                    probabilities,
-                )
-            }
-
-            result["confidence"] = float(max(probabilities))
-
-        else:
-            result["probabilities"] = {}
-            result["confidence"] = None
-
-        return result

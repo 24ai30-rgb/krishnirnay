@@ -1,5 +1,6 @@
 package com.krishinirnay.feature.monitoring
 
+import com.krishinirnay.core.data.model.DataSourceStatus
 import java.time.Instant
 
 data class LiveMonitoringUiState(
@@ -11,4 +12,5 @@ data class LiveMonitoringUiState(
     val humidityPct: Float? = null,
     val ph: Float? = null,
     val lastUpdatedAt: Instant? = null,
+    val status: DataSourceStatus = DataSourceStatus.LOADING,
 )

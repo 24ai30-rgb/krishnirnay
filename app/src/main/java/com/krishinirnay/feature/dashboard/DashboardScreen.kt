@@ -1,38 +1,12 @@
 package com.krishinirnay.feature.dashboard
 
-import androidx.compose.material.icons.rounded.Mic
-import kotlin.math.roundToInt
-import com.krishinirnay.core.designsystem.strings.nameFor
-import com.krishinirnay.core.designsystem.motion.pulse
-import com.krishinirnay.core.designsystem.motion.pressClickable
-import com.krishinirnay.core.designsystem.motion.enterStagger
-import com.krishinirnay.core.designsystem.components.SectionHeader
-import com.krishinirnay.core.designsystem.components.RingGauge
-import com.krishinirnay.core.designsystem.components.QuickActionTile
-import com.krishinirnay.core.designsystem.components.HeroCard
-import com.krishinirnay.core.designsystem.components.GaugeFormat
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,17 +23,21 @@ import androidx.compose.material.icons.rounded.Agriculture
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CurrencyRupee
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Grass
-import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -73,11 +51,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,19 +68,33 @@ import com.krishinirnay.core.data.model.MarketMatchLevel
 import com.krishinirnay.core.data.model.MarketTrend
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.model.matchLevel
+import com.krishinirnay.core.designsystem.components.GaugeFormat
+import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnButton
 import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
 import com.krishinirnay.core.designsystem.components.KnTopBar
+import com.krishinirnay.core.designsystem.components.LocalSpeaker
+import com.krishinirnay.core.designsystem.components.QuickActionTile
+import com.krishinirnay.core.designsystem.components.RingGauge
 import com.krishinirnay.core.designsystem.components.RiskBadge
 import com.krishinirnay.core.designsystem.components.RiskBadgeSize
+import com.krishinirnay.core.designsystem.components.SectionHeader
 import com.krishinirnay.core.designsystem.components.StatusBadge
+import com.krishinirnay.core.designsystem.motion.enterStagger
+import com.krishinirnay.core.designsystem.motion.pressClickable
+import com.krishinirnay.core.designsystem.motion.pulse
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.nameFor
 import com.krishinirnay.core.designsystem.strings.textFor
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
+import com.krishinirnay.core.explain.DecisionExplainer
 import com.krishinirnay.feature.feedback.FeedbackViewModel
+import com.krishinirnay.feature.field.CardHead
+import com.krishinirnay.feature.field.FieldCareCards
 import com.krishinirnay.feature.howitworks.HowItWorksDialog
+import kotlin.math.roundToInt
 
 @Composable
 fun DashboardScreen(
@@ -119,6 +112,7 @@ fun DashboardScreen(
     onNavigateToCropHealth: () -> Unit,
     onNavigateToPestDetection: () -> Unit,
     onNavigateToFarmSetup: () -> Unit,
+    onNavigateToCalibration: () -> Unit,
     onViewMoreMarkets: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
@@ -182,7 +176,7 @@ fun DashboardScreen(
             onNavigateToFarmSetup = onNavigateToFarmSetup,
             onViewMoreMarkets = onViewMoreMarkets,
             onNavigateToChatbot = onNavigateToChatbot,
-            onListen = viewModel::speakDecision,
+            onNavigateToCalibration = onNavigateToCalibration,
             modifier = Modifier.padding(innerPadding),
         )
     }
@@ -207,7 +201,7 @@ private fun DashboardContent(
     onNavigateToFarmSetup: () -> Unit,
     onViewMoreMarkets: () -> Unit,
     onNavigateToChatbot: () -> Unit,
-    onListen: (String) -> Unit,
+    onNavigateToCalibration: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // One gesture refreshes both provider-backed cards.
@@ -237,13 +231,16 @@ private fun DashboardContent(
                     strings = strings,
                     markedDone = feedbackAction == FeedbackAction.YES || feedbackSubmitted,
                     onMarkDone = { if (!feedbackSubmitted) feedbackAction = FeedbackAction.YES },
-                    onListen = onListen,
                     onOpenInsights = onViewFullAnalysis,
                     modifier = Modifier.enterStagger(1),
                 )
             }
 
-            if (uiState.recommendation != null) {
+            item(key = "care") {
+                FieldCareCards(onOpenFarmSetup = onNavigateToFarmSetup, onOpenCalibration = onNavigateToCalibration)
+            }
+
+            if (uiState.decision != null) {
                 item(key = "feedback") {
                     KnCard(modifier = Modifier.fillMaxWidth().enterStagger(2)) {
                         FeedbackWidget(
@@ -305,11 +302,10 @@ private fun DashboardContent(
                 }
             }
 
-            uiState.fertilizerRecommendation?.let { fertilizer ->
+            uiState.decision?.fertilizerRecommendation?.let { fertilizer ->
                 item(key = "fertilizer") {
                     KnCard(modifier = Modifier.fillMaxWidth().enterStagger(8)) {
-                        Text(strings.dashboardFertilizerLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.size(4.dp))
+                        CardHead(Icons.Rounded.Grass, strings.dashboardFertilizerLabel, strings.textFor(fertilizer))
                         Text(strings.textFor(fertilizer), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
@@ -371,13 +367,15 @@ private fun DecisionHero(
     strings: AppStrings,
     markedDone: Boolean,
     onMarkDone: () -> Unit,
-    onListen: (String) -> Unit,
     onOpenInsights: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = KrishiTheme.colors
-    val decision = uiState.recommendation?.let(strings::textFor) ?: strings.dashboardGatheringReading
-    val reasons = uiState.reasons.take(3).map(strings::textFor)
+    // Made on the phone from the engine's own reasons: full text and voice even in airplane mode.
+    val explanation = uiState.decision?.let { DecisionExplainer.explain(it, strings) } ?: listOf(strings.dashboardGatheringReading)
+    val decision = explanation.first()
+    val reasons = explanation.drop(1)
+    val speak = LocalSpeaker.current
     val crop = uiState.profile?.primaryCrop
     HeroCard(modifier = modifier.pressClickable(onClick = onOpenInsights)) {
         Text(
@@ -395,9 +393,9 @@ private fun DecisionHero(
             fontWeight = FontWeight.Bold,
             color = Color.White,
         )
-        if (uiState.recommendation != null) {
+        uiState.decision?.let {
             Spacer(Modifier.size(4.dp))
-            Text(strings.textFor(uiState.timing), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
+            Text(strings.textFor(it.timing), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
         }
         Spacer(Modifier.size(10.dp))
         Row(
@@ -429,10 +427,10 @@ private fun DecisionHero(
         if (reasons.isNotEmpty()) {
             Spacer(Modifier.size(10.dp))
             reasons.forEach { reason ->
-                Text("• $reason", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.92f))
+                Text(reason, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.95f))
             }
         }
-        if (uiState.recommendation != null) {
+        if (uiState.decision != null) {
             Spacer(Modifier.size(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 HeroPillButton(
@@ -448,7 +446,7 @@ private fun DecisionHero(
                     label = strings.dashboardListen,
                     container = Color.White.copy(alpha = 0.16f),
                     content = Color.White,
-                    onClick = { onListen((listOf(decision) + reasons).joinToString(". ")) },
+                    onClick = { speak(explanation.joinToString(" ")) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -476,10 +474,9 @@ private fun HeroPillButton(icon: ImageVector, label: String, container: Color, c
 
 @Composable
 private fun SensorGaugesCard(uiState: DashboardUiState, strings: AppStrings, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val hasReading = uiState.dataSourceStatus !in setOf(DataSourceStatus.LOADING, DataSourceStatus.NO_DATA, DataSourceStatus.UNAVAILABLE)
-    val soil = uiState.soilMoisturePct.takeIf { hasReading }
-    val temp = uiState.temperatureC?.takeIf { hasReading }
-    val humidity = uiState.humidityPct?.takeIf { hasReading }
+    val soil = uiState.soilMoisturePct
+    val temp = uiState.temperatureC
+    val humidity = uiState.humidityPct
     KnCard(modifier = modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(strings.dashboardLiveSensors, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

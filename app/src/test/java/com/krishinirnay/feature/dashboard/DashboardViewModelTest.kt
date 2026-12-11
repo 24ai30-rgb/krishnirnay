@@ -7,6 +7,7 @@ import com.krishinirnay.core.data.model.DeviceStatus
 import com.krishinirnay.core.data.model.FarmerProfile
 import com.krishinirnay.core.data.model.FieldState
 import com.krishinirnay.core.data.model.MarketState
+import com.krishinirnay.core.data.model.MoistureSource
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.model.SensorReading
 import com.krishinirnay.core.data.model.SyncStatus
@@ -18,17 +19,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Regression tests for the Phase 3B fix: [FieldState.toDashboardUiState] must never let
- * the separate ML risk-fusion classifier (`apiRisk`/`mlRisk`) mask a genuine HIGH from
- * [DecisionOutput.overallRisk] — DecisionEngine's own output, which since Phase 3A already
- * fuses water/heat/pest/disease/region/rain. Before the fix, `mlRisk != null -> mlRisk`
- * fired before `decision.overallRisk` was ever consulted, so a pest/disease-driven HIGH
- * could be silently downgraded to whatever the ML classifier happened to return.
- *
- * Sensors are kept in the "healthy/normal" range (moisture 50%, temp 25°C) in every case
- * here specifically so the sensor-critical branches (`criticalWaterRisk`/`extremeHeat`/
- * `mediumWaterRisk`/`mediumHeat`) never fire — that isolates exactly the ML-vs-decision
- * fusion behavior under test, which is where the bug lived.
+ * The Dashboard must show exactly the risk the Decision Engine decided. It once mixed in a separate risk model here and
+ * could turn a pest-driven HIGH into that model's LOW. Now nothing but the engine's decision goes in, so these tests
+ * also pin that a raw sensor value on the screen can never change the risk next to it.
  */
 class DashboardViewModelTest {
 
@@ -71,59 +64,34 @@ class DashboardViewModelTest {
         fetchedAt = null, source = null, status = DataSourceStatus.UNAVAILABLE,
     )
 
-    private fun uiStateFor(fieldState: FieldState, apiRisk: Int?, apiConfidence: Float = 0f) =
-        fieldState.toDashboardUiState(
-            syncStatus = syncStatus,
-            apiRisk = apiRisk,
-            apiConfidence = apiConfidence,
-            profile = profile,
-            weather = weather,
-            market = market,
-        )
+    private fun uiStateFor(fieldState: FieldState) =
+        fieldState.toDashboardUiState(syncStatus = syncStatus, profile = profile, weather = weather, market = market)
 
-    // TEST 1: ML=LOW, Decision=HIGH -> final must be HIGH (the exact bug scenario).
     @Test
-    fun `a HIGH decision is never masked by an ML risk of LOW`() {
-        val uiState = uiStateFor(fieldState(overallRisk = RiskLevel.HIGH), apiRisk = 0) // 0 = LOW
-        assertEquals(RiskLevel.HIGH, uiState.overallRisk)
+    fun `every risk level of the decision is shown unchanged`() {
+        RiskLevel.entries.forEach { assertEquals(it, uiStateFor(fieldState(overallRisk = it)).overallRisk) }
     }
 
-    // TEST 2 (also covers "ML=MEDIUM, Decision=HIGH -> HIGH"): a pest-driven HIGH must survive.
     @Test
-    fun `a pest-driven HIGH decision is never masked by an ML risk of MEDIUM`() {
-        val uiState = uiStateFor(
-            fieldState(overallRisk = RiskLevel.HIGH, pestRisk = RiskLevel.HIGH),
-            apiRisk = 1, // 1 = MEDIUM
-        )
+    fun `a pest-driven HIGH decision is shown as HIGH with its pest risk`() {
+        val uiState = uiStateFor(fieldState(overallRisk = RiskLevel.HIGH, pestRisk = RiskLevel.HIGH))
         assertEquals(RiskLevel.HIGH, uiState.overallRisk)
         assertEquals(RiskLevel.HIGH, uiState.pestRisk)
     }
 
-    // TEST 3: LOW and MEDIUM decisions must still come through correctly (fusion untouched).
     @Test
-    fun `ML=LOW and Decision=LOW yields LOW`() {
-        val uiState = uiStateFor(fieldState(overallRisk = RiskLevel.LOW), apiRisk = 0)
-        assertEquals(RiskLevel.LOW, uiState.overallRisk)
-    }
-
-    @Test
-    fun `ML=MEDIUM and Decision=MEDIUM yields MEDIUM`() {
-        val uiState = uiStateFor(fieldState(overallRisk = RiskLevel.MEDIUM), apiRisk = 1)
+    fun `a dry and hot raw reading does not override the engine on the screen`() {
+        val state = fieldState(overallRisk = RiskLevel.MEDIUM).copy(sensors = sensors(moisturePct = 5f, temperatureC = 45f))
+        val uiState = uiStateFor(state)
         assertEquals(RiskLevel.MEDIUM, uiState.overallRisk)
-    }
-
-    // TEST 4: with no ML result at all, a valid non-HIGH decision passes through untouched
-    // (never replaced by an unrelated heuristic) — and a HIGH decision still isn't masked
-    // by the *absence* of an ML opinion either.
-    @Test
-    fun `no ML result yet leaves a valid MEDIUM decision untouched`() {
-        val uiState = uiStateFor(fieldState(overallRisk = RiskLevel.MEDIUM), apiRisk = null)
-        assertEquals(RiskLevel.MEDIUM, uiState.overallRisk)
+        assertEquals(RiskLevel.LOW, uiState.waterStressRisk)
     }
 
     @Test
-    fun `no ML result yet still surfaces a real HIGH decision`() {
-        val uiState = uiStateFor(fieldState(overallRisk = RiskLevel.HIGH), apiRisk = null)
-        assertEquals(RiskLevel.HIGH, uiState.overallRisk)
+    fun `an estimate is labelled and an unknown moisture is not a number`() {
+        val estimated = fieldState(RiskLevel.LOW).let { it.copy(sensors = it.sensors.copy(moistureSource = MoistureSource.ESTIMATED)) }
+        assertEquals(DataSourceStatus.ESTIMATED, uiStateFor(estimated).dataSourceStatus)
+        val unknown = fieldState(RiskLevel.LOW).let { it.copy(sensors = it.sensors.copy(moistureSource = MoistureSource.NONE)) }
+        assertEquals(null, uiStateFor(unknown).soilMoisturePct)
     }
 }

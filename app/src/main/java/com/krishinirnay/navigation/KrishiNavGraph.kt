@@ -1,14 +1,13 @@
 package com.krishinirnay.navigation
 
-import androidx.compose.material3.MaterialTheme
-import com.krishinirnay.core.designsystem.motion.KrishiMotion
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,36 +16,38 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController    
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.krishinirnay.core.designsystem.motion.KrishiMotion
 import com.krishinirnay.feature.advisory.CropAdvisoryScreen
 import com.krishinirnay.feature.alerts.AlertsScreen
 import com.krishinirnay.feature.analytics.AnalyticsScreen
 import com.krishinirnay.feature.audit.AuditDetailScreen
 import com.krishinirnay.feature.audit.AuditHistoryScreen
-import com.krishinirnay.feature.ivr.IvrDemoScreen
 import com.krishinirnay.feature.auth.login.LoginScreen
 import com.krishinirnay.feature.auth.register.RegisterScreen
 import com.krishinirnay.feature.auth.welcome.WelcomeScreen
-import com.krishinirnay.feature.onboarding.OnboardingScreen
+import com.krishinirnay.feature.calibration.CalibrationScreen
 import com.krishinirnay.feature.chatbot.ChatbotScreen
 import com.krishinirnay.feature.crophealth.CropHealthScreen
 import com.krishinirnay.feature.dashboard.DashboardScreen
 import com.krishinirnay.feature.farmsetup.FarmSetupScreen
 import com.krishinirnay.feature.insights.AiInsightsScreen
 import com.krishinirnay.feature.irrigation.IrrigationScreen
+import com.krishinirnay.feature.ivr.IvrDemoScreen
+import com.krishinirnay.feature.market.MarketScreen
 import com.krishinirnay.feature.monitoring.LiveMonitoringScreen
 import com.krishinirnay.feature.offline.OfflineModeScreen
+import com.krishinirnay.feature.onboarding.OnboardingScreen
 import com.krishinirnay.feature.pest.PestDetectionScreen
 import com.krishinirnay.feature.profile.MyDocumentsScreen
 import com.krishinirnay.feature.profile.ProfileScreen
 import com.krishinirnay.feature.schemes.SchemesScreen
-import com.krishinirnay.feature.simulation.SimulationScreen
 import com.krishinirnay.feature.settings.SettingsScreen
-import com.krishinirnay.feature.market.MarketScreen
+import com.krishinirnay.feature.simulation.SimulationScreen
 import com.krishinirnay.feature.weather.WeatherScreen
 import com.krishinirnay.feature.whatif.WhatIfScreen
 
@@ -213,6 +214,8 @@ private fun KrishiNavGraphContent(
                         Destination.Analytics.route,
                     )
                 },
+                onNavigateToFarmSetup = { outerNavController.navigate(Destination.FarmSetup.route) },
+                onNavigateToCalibration = { outerNavController.navigate(Destination.Calibration.route) },
             )
         }
 
@@ -449,6 +452,10 @@ private fun KrishiNavGraphContent(
         // SENSOR SIMULATION (testing without physical hardware)
         // =========================================================
 
+        composable(Destination.Calibration.route) {
+            CalibrationScreen(onBack = { outerNavController.popBackStack() })
+        }
+
         composable(Destination.Simulation.route) {
             SimulationScreen(
                 onBack = {
@@ -612,6 +619,7 @@ private fun MainScaffold(
                             Destination.FarmSetup.route,
                         )
                     },
+                    onNavigateToCalibration = { outerNavController.navigate(Destination.Calibration.route) },
                     onViewMoreMarkets = {
                         outerNavController.navigate(
                             Destination.Market.route,
