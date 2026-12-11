@@ -191,7 +191,7 @@ void readSensor() {
   moisturePct = NAN;
 
   if (raw <= ADC_FAULT_LOW) {
-    faultText = "reading stuck at " + String(raw) + " - check sensor VCC and the AO wire to GPIO34";
+    faultText = "reading stuck at " + String(raw) + " - check sensor VCC and the AO wire to GPIO" + String(SOIL_PIN);
     return;
   }
   if (raw >= ADC_FAULT_HIGH && calDry < ADC_FAULT_HIGH) {
