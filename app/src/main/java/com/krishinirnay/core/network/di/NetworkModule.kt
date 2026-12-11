@@ -1,5 +1,7 @@
 package com.krishinirnay.core.network.di
 
+import android.content.Context
+import android.net.ConnectivityManager
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.krishinirnay.BuildConfig
 import com.krishinirnay.core.llm.ChatApiService
@@ -9,6 +11,7 @@ import com.krishinirnay.core.network.DeviceLocator
 import com.krishinirnay.core.network.DiseaseApiService
 import com.krishinirnay.core.network.HealthApiService
 import com.krishinirnay.core.network.IrrigationApiService
+import com.krishinirnay.core.network.LocalNetworkSocketFactory
 import com.krishinirnay.core.network.MarketApiService
 import com.krishinirnay.core.network.OpenMeteoDirect
 import com.krishinirnay.core.network.PestApiService
@@ -20,6 +23,7 @@ import com.krishinirnay.core.network.or
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
@@ -101,12 +105,14 @@ object NetworkModule {
         apiKeyInterceptor: Interceptor,
         serverLocator: ServerLocator,
         deviceLocator: DeviceLocator,
+        @ApplicationContext context: Context,
     ): OkHttpClient {
 
         val builder = OkHttpClient.Builder()
             // Sensors and pump: the ESP32 itself. The rest: USB (adb reverse) first, else the laptop found over Wi-Fi.
             .addInterceptor(ServerRedirectInterceptor(serverLocator, deviceLocator))
             .addInterceptor(apiKeyInterceptor)
+            .socketFactory(LocalNetworkSocketFactory(context.getSystemService(ConnectivityManager::class.java)))
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)

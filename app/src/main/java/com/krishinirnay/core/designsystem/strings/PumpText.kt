@@ -23,9 +23,9 @@ fun AppStrings.pumpStateText(view: PumpView, now: Long = System.currentTimeMilli
     val pump = view.status
     return when {
         view.link.state == PumpLinkState.NOT_SET_UP -> tr(
-            "No pump device found yet. Give the ESP32 power and keep this phone's hotspot on. A farm pump must be fitted by a licensed electrician.",
-            "अभी कोई पंप उपकरण नहीं मिला। ESP32 को बिजली दें और इस फ़ोन का हॉटस्पॉट चालू रखें। खेत का पंप लाइसेंस वाले बिजली मिस्त्री से ही लगवाएँ।",
-            "अजून पंप उपकरण सापडले नाही. ESP32 ला वीज द्या आणि या फोनचा हॉटस्पॉट चालू ठेवा. शेतातील पंप परवानाधारक इलेक्ट्रिशियनकडूनच बसवून घ्या.",
+            "No pump device found yet. Give the ESP32 power, then join its Wi-Fi \"KrishiNirnay\" or keep this phone's hotspot on. A farm pump must be fitted by a licensed electrician.",
+            "अभी कोई पंप उपकरण नहीं मिला। ESP32 को बिजली दें, फिर उसका Wi-Fi \"KrishiNirnay\" जोड़ें या इस फ़ोन का हॉटस्पॉट चालू रखें। खेत का पंप लाइसेंस वाले बिजली मिस्त्री से ही लगवाएँ।",
+            "अजून पंप उपकरण सापडले नाही. ESP32 ला वीज द्या, मग त्याचे Wi-Fi \"KrishiNirnay\" जोडा किंवा या फोनचा हॉटस्पॉट चालू ठेवा. शेतातील पंप परवानाधारक इलेक्ट्रिशियनकडूनच बसवून घ्या.",
         )
         view.link.state == PumpLinkState.CONNECTING -> tr("Connecting to the pump…", "पंप से जुड़ रहा है…", "पंपाशी जोडत आहे…")
         view.link.state == PumpLinkState.NO_INTERNET -> tr(

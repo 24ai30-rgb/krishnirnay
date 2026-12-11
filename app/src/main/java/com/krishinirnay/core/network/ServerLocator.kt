@@ -6,6 +6,7 @@ import java.net.ConnectException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -13,6 +14,7 @@ import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.thread
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
@@ -68,17 +70,19 @@ class ServerLocator internal constructor(private val default: HttpUrl, private v
  * server on its own, so live monitoring and the pump need no laptop: power on the board is enough.
  */
 @Singleton
-class DeviceLocator internal constructor(private val ask: () -> HttpUrl?) {
+class DeviceLocator internal constructor(private val heard: () -> HttpUrl? = { null }, private val ask: () -> HttpUrl?) {
 
     @Inject
-    constructor() : this({ askNetwork(DEVICE_MESSAGE, DEVICE_WAIT_MS, ::parseDeviceReply) })
+    constructor() : this(BoardAnnouncements.start()::recent, {
+        askNetwork(DEVICE_MESSAGE, DEVICE_WAIT_MS, ::parseDeviceReply) ?: boardOnItsOwnWifi(ownAddresses())
+    })
 
     @Volatile
     private var board: HttpUrl? = null
     private var askedAt: Long? = null
 
     /** The board, or null when there is none. Asks the network again after a short while only, so polling stays quick. */
-    fun find(): HttpUrl? = board ?: synchronized(this) {
+    fun find(): HttpUrl? = board ?: heard()?.also { board = it } ?: synchronized(this) {
         val now = System.nanoTime() / 1_000_000
         if (board == null && askedAt.let { it == null || now - it >= DEVICE_ASK_EVERY_MS }) {
             board = ask()
@@ -90,6 +94,35 @@ class DeviceLocator internal constructor(private val ask: () -> HttpUrl?) {
     @Synchronized
     fun lost(failed: HttpUrl) {
         if (board == failed) board = null
+    }
+}
+
+/**
+ * The board says "KRISHINIRNAY_DEVICE:<ip>:80" every 2 seconds. Hearing it needs no route, so it works where asking
+ * does not: on Android 16 an app cannot see the hotspot's own subnet, and its broadcast question goes to mobile data.
+ */
+private class BoardAnnouncements {
+    @Volatile
+    private var last: Pair<HttpUrl, Long>? = null
+
+    fun recent(): HttpUrl? = last?.takeIf { System.currentTimeMillis() - it.second < HEARD_FOR_MS }?.first
+
+    private fun listen() = runCatching {
+        DatagramSocket(null).use { socket ->
+            socket.reuseAddress = true
+            socket.bind(InetSocketAddress(DISCOVERY_PORT))
+            val buffer = ByteArray(128)
+            while (true) {
+                val packet = DatagramPacket(buffer, buffer.size)
+                socket.receive(packet)
+                parseDeviceReply(String(packet.data, 0, packet.length))?.let { last = it to System.currentTimeMillis() }
+            }
+        }
+    }
+
+    companion object {
+        private const val HEARD_FOR_MS = 10_000L
+        fun start() = BoardAnnouncements().also { thread(isDaemon = true, name = "board-announcements") { it.listen() } }
     }
 }
 
@@ -112,6 +145,21 @@ private fun askNetwork(question: String, waitMs: Int, parse: (String) -> HttpUrl
         null
     }
 }.getOrNull()
+
+/**
+ * The phone joined the Wi-Fi the board makes itself ("KrishiNirnay", no internet). The board is then always the
+ * ESP32's fixed 192.168.4.1, and nothing has to be asked: with mobile data on, a broadcast may not even reach it.
+ */
+internal fun boardOnItsOwnWifi(phoneAddresses: List<String>): HttpUrl? =
+    BOARD_OWN_WIFI.takeIf { phoneAddresses.any { it.startsWith(BOARD_OWN_WIFI_SUBNET) } }
+
+private const val BOARD_OWN_WIFI_SUBNET = "192.168.4."
+private val BOARD_OWN_WIFI = "http://192.168.4.1/".toHttpUrl()
+
+private fun ownAddresses(): List<String> = runCatching {
+    NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp }.flatMap { it.interfaceAddresses }
+        .mapNotNull { it.address?.hostAddress }
+}.getOrDefault(emptyList())
 
 // Every interface's own broadcast address: works whether the phone is a
 // Wi-Fi client or is itself the hotspot the others joined.

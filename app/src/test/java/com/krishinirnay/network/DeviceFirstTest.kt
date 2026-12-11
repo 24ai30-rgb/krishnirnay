@@ -3,6 +3,7 @@ package com.krishinirnay.network
 import com.krishinirnay.core.network.DeviceLocator
 import com.krishinirnay.core.network.ServerLocator
 import com.krishinirnay.core.network.ServerRedirectInterceptor
+import com.krishinirnay.core.network.boardOnItsOwnWifi
 import com.krishinirnay.core.network.parseDeviceReply
 import com.krishinirnay.core.network.parseDiscoveryReply
 import java.io.IOException
@@ -84,5 +85,26 @@ class DeviceFirstTest {
         assertNull(parseDeviceReply("KRISHINIRNAY_DEVICE?")) // our own broadcast
         // The board also answers older apps as "server" on port 80. It is not the server for photos and weather.
         assertNull(parseDiscoveryReply("KRISHINIRNAY_SERVER:10.0.0.7:80"))
+    }
+
+    @Test
+    fun `on the board's own Wi-Fi the board is its fixed address, on any other network it must answer first`() {
+        assertEquals("http://192.168.4.1/".toHttpUrl(), boardOnItsOwnWifi(listOf("10.84.2.7", "192.168.4.2")))
+        assertNull(boardOnItsOwnWifi(listOf("10.84.2.7", "192.168.43.1")))
+        assertNull(boardOnItsOwnWifi(emptyList()))
+    }
+
+    @Test
+    fun `a board that announced itself is used without asking, and asked for again once it is lost`() {
+        val board = "http://10.142.17.174/".toHttpUrl()
+        var announced: HttpUrl? = board
+        var asked = 0
+        val locator = DeviceLocator(ask = { asked++; null }, heard = { announced })
+        assertEquals(board, locator.find())
+        assertEquals(0, asked)
+        locator.lost(board)
+        announced = null
+        assertNull(locator.find())
+        assertEquals(1, asked)
     }
 }
