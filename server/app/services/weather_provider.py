@@ -3,7 +3,7 @@ this server; Android never calls WeatherAPI.com directly and never sees
 WEATHER_API_KEY. It still comes back through the exact same `GET /v1/weather`
 contract (`app/schemas/weather.py`). Every failure (missing/invalid key,
 quota exceeded, no matching location, network error, timeout, malformed
-response) raises WeatherProviderError, which `app/routers/weather.py` turns
+response) falls back to Open-Meteo (`open_meteo.py`); when that fails too it raises WeatherProviderError, which `app/routers/weather.py` turns
 into an honest 503 — never a fabricated reading.
 
 WeatherAPI.com's `q` query parameter accepts either "latitude,longitude" or
@@ -25,6 +25,7 @@ from datetime import datetime
 import httpx
 
 from app.config import get_settings
+from app.services import open_meteo
 
 FORECAST_URL = "https://api.weatherapi.com/v1/forecast.json"
 
@@ -146,23 +147,17 @@ def _to_weather_response(payload: dict, location_label: str) -> dict:
         raise WeatherProviderError(f"Malformed weather response: {exc}") from exc
 
 
-async def get_weather(
-    state: str,
-    district: str | None = None,
-    latitude: float | None = None,
-    longitude: float | None = None,
-) -> dict:
+async def _from_weatherapi(
+    state: str, district: str | None, latitude: float | None, longitude: float | None,
+) -> tuple[dict, float | None, float | None]:
+    """WeatherAPI.com's answer plus the coordinates it resolved (for the Open-Meteo extras)."""
     settings = get_settings()
     if not settings.weather_api_key:
-        raise WeatherProviderError("No weather provider is configured on the server (WEATHER_API_KEY is unset).")
+        raise WeatherProviderError("No WeatherAPI key is set on the server (WEATHER_API_KEY is unset).")
 
-    has_coordinates = latitude is not None and longitude is not None
-    if not has_coordinates and not state.strip():
-        raise WeatherProviderError("A farm location (state, or latitude/longitude) is required to look up weather.")
-
-    if has_coordinates:
+    if latitude is not None and longitude is not None:
         query = f"{latitude},{longitude}"
-        location_label = ", ".join(p for p in (district, state) if p) or f"{latitude}, {longitude}"
+        location_label = _farmer_label(state, district, latitude, longitude)
     else:
         query = f"{district}, {state}" if district else state
         location_label = None  # resolved from WeatherAPI's own response below
@@ -170,8 +165,47 @@ async def get_weather(
     async with httpx.AsyncClient(timeout=10.0) as client:
         payload = await _fetch_forecast(client, settings.weather_api_key, query)
 
+    location = payload.get("location", {})
     if location_label is None:
-        location = payload.get("location", {})
         location_label = ", ".join(p for p in (location.get("name"), location.get("region")) if p) or query
 
-    return _to_weather_response(payload, location_label)
+    return (
+        _to_weather_response(payload, location_label),
+        latitude if latitude is not None else location.get("lat"),
+        longitude if longitude is not None else location.get("lon"),
+    )
+
+
+def _farmer_label(state: str, district: str | None, latitude: float, longitude: float) -> str:
+    return ", ".join(p for p in (district, state) if p) or f"{latitude}, {longitude}"
+
+
+async def get_weather(
+    state: str,
+    district: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+) -> dict:
+    """WeatherAPI.com when it has a key and answers, otherwise Open-Meteo (free, no key). `source` says which."""
+    has_coordinates = latitude is not None and longitude is not None
+    if not has_coordinates and not state.strip():
+        raise WeatherProviderError("A farm location (state, or latitude/longitude) is required to look up weather.")
+
+    try:
+        answer, lat, lon = await _from_weatherapi(state, district, latitude, longitude)
+    except WeatherProviderError as first_failure:
+        try:
+            if has_coordinates:
+                return await open_meteo.fetch(latitude, longitude, _farmer_label(state, district, latitude, longitude))
+            return await open_meteo.fetch(*await open_meteo.locate(state, district))
+        except open_meteo.OpenMeteoError as second_failure:
+            raise WeatherProviderError(f"{first_failure} Fallback: {second_failure}") from second_failure
+
+    # The past days and next hours are a bonus: without them the weather itself is still right.
+    if lat is not None and lon is not None:
+        try:
+            extra = await open_meteo.fetch(lat, lon, answer["location_label"])
+            answer.update({k: extra[k] for k in ("recent_days", "next_hours", "latitude")})
+        except open_meteo.OpenMeteoError:
+            pass
+    return answer

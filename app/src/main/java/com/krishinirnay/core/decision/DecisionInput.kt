@@ -4,6 +4,7 @@ import com.krishinirnay.core.data.model.DiseaseResult
 import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.data.model.SensorReading
 import com.krishinirnay.core.ml.IrrigationModelOutput
+import com.krishinirnay.core.sensor.SensorProblem
 
 /**
  * [modelOutput] is nullable so the engine works even if Model 1 failed to
@@ -24,4 +25,7 @@ data class DecisionInput(
     val pestResult: PestResult? = null,
     val rainOutlook: RainOutlook = RainOutlook.UNKNOWN,
     val cropStage: String? = null,
+    /** Values already removed from [sensors] because they can't be right; listed so the farmer is told. */
+    val sensorProblems: List<SensorProblem> = emptyList(),
+    val stormExpected: Boolean = false,
 )

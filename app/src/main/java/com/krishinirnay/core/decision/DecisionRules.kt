@@ -16,6 +16,12 @@ object DecisionRules {
     const val TEMPERATURE_HIGH_RISK_AT_OR_ABOVE_C = 38f
     const val TEMPERATURE_MEDIUM_RISK_AT_OR_ABOVE_C = 33f
 
+    /**
+     * How much the app trusts a decision made from estimated moisture. Not an agronomic number: it only lowers the
+     * confidence shown to the farmer below a measured reading's 1.0.
+     */
+    const val ESTIMATED_MOISTURE_CONFIDENCE = 0.5f
+
     // NPK / pH — Phase 2 sensors. Rules exist so the architecture has
     // room for them without blocking Phase 1; they're only applied when
     // the corresponding reading is non-null.

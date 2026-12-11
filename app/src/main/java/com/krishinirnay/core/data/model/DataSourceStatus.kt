@@ -25,6 +25,8 @@ package com.krishinirnay.core.data.model
  *   not get an answer at all.
  * - [UNAVAILABLE]: the request failed (server or provider unreachable) and
  *   there is no cached value either — never render fake numbers for this.
+ * - [ESTIMATED]: worked out from other real data (weather, soil, the farmer's
+ *   own numbers), not measured. Always shown with this label.
  */
 enum class DataSourceStatus {
     LIVE,
@@ -33,6 +35,7 @@ enum class DataSourceStatus {
     LOADING,
     NO_DATA,
     UNAVAILABLE,
+    ESTIMATED,
 }
 
 fun SyncStatus.toDataSourceStatus(): DataSourceStatus = when {

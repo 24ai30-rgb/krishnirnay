@@ -2,6 +2,7 @@ package com.krishinirnay.core.mock
 
 import com.krishinirnay.core.common.DispatcherProvider
 import com.krishinirnay.core.data.model.SensorReading
+import com.krishinirnay.core.sensor.SensorFault
 import java.time.Duration
 import java.time.Instant
 import kotlin.random.Random
@@ -45,6 +46,13 @@ class NarrativeEngine(
     private var stageStartSimTime: Instant = clock.simulatedNow()
 
     private var loopJob: Job? = null
+
+    @Volatile private var fault: SensorFault? = null
+    private var faultSince: Instant = Instant.EPOCH
+    private var faultMoisture = 0f
+
+    /** The simulated soil value, also while a demo fault hides it. */
+    val trueMoisture: Float get() = moistureWalk.value
 
     private val _sensorReading = MutableStateFlow(buildReading(Instant.now()))
     val sensorReading: StateFlow<SensorReading> = _sensorReading.asStateFlow()
@@ -106,7 +114,17 @@ class NarrativeEngine(
     }
 
     fun triggerDeviceReconnect() {
+        fault = null
         _deviceOnline.value = true
+    }
+
+    /** Demo of a broken sensor. Stays until a scenario is picked or the device is reconnected. */
+    fun simulateFault(kind: SensorFault, realNow: Instant = Instant.now()) {
+        faultSince = realNow
+        faultMoisture = moistureWalk.value
+        fault = kind
+        _deviceOnline.value = kind != SensorFault.OFFLINE_TOO_LONG
+        _sensorReading.value = buildReading(realNow)
     }
 
     /**
@@ -117,6 +135,8 @@ class NarrativeEngine(
      * narrative doesn't immediately drift the reading away again.
      */
     fun applyScenario(scenario: SensorScenario, realNow: Instant = Instant.now()) {
+        fault = null
+        _deviceOnline.value = true
         val target = scenario.toTarget()
         moistureWalk.jumpTo(target.moisturePct)
         temperatureWalk.jumpTo(target.temperatureC)
@@ -126,9 +146,15 @@ class NarrativeEngine(
     }
 
     private fun buildReading(realNow: Instant) = SensorReading(
-        soilMoisturePct = moistureWalk.value,
+        soilMoisturePct = when (fault) {
+            SensorFault.OUT_OF_RANGE -> 163f
+            SensorFault.IMPOSSIBLE_JUMP -> (faultMoisture - 45f).coerceAtLeast(0f)
+            SensorFault.STUCK -> faultMoisture
+            SensorFault.OFFLINE_TOO_LONG, null -> moistureWalk.value
+        },
         temperatureC = temperatureWalk.value,
         humidityPct = humidityWalk.value,
-        timestamp = realNow,
+        // Offline: the last reading stays two hours old instead of getting a fresh time.
+        timestamp = if (fault == SensorFault.OFFLINE_TOO_LONG) faultSince.minus(Duration.ofHours(2)) else realNow,
     )
 }

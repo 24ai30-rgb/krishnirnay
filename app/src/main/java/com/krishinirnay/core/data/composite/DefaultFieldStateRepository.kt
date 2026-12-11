@@ -12,6 +12,7 @@ import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.MockControls
 import com.krishinirnay.core.data.repository.SettingsRepository
 import com.krishinirnay.core.mock.SensorScenario
+import com.krishinirnay.core.sensor.SensorFault
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -88,6 +89,10 @@ class DefaultFieldStateRepository @Inject constructor(
 
     override fun applySensorScenario(scenario: SensorScenario) {
         if (isMockActive()) mockControls?.applySensorScenario(scenario)
+    }
+
+    override fun simulateSensorFault(fault: SensorFault) {
+        if (isMockActive()) mockControls?.simulateSensorFault(fault)
     }
 
     private fun isMockActive(): Boolean = settingsRepository.appMode.value == AppMode.MOCK

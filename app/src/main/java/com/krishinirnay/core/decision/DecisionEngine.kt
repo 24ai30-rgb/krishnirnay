@@ -1,6 +1,7 @@
 package com.krishinirnay.core.decision
 
 import com.krishinirnay.core.data.model.DecisionOutput
+import com.krishinirnay.core.data.model.MoistureSource
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.decision.region.DefaultRuleSet
 import com.krishinirnay.core.decision.region.RegionCropRuleSet
@@ -35,13 +36,15 @@ object DecisionEngine {
         marketInsight: MarketInsight? = null,
     ): DecisionOutput {
         val waterStressRisk = input.modelOutput?.riskLevel
-            ?: waterStressRiskFromMoisture(input.sensors.soilMoisturePct, ruleSet)
+            ?: input.sensors.usableMoisturePct?.let { waterStressRiskFromMoisture(it, ruleSet) }
+            ?: RiskLevel.UNKNOWN
         val heatRisk = heatRiskFromTemperature(input.sensors.temperatureC)
         val cropHealthRisk = cropHealthRiskFrom(input)
         val pestRisk = pestRiskFrom(input, ruleSet)
 
         val overallRisk = maxRisk(listOf(waterStressRisk, heatRisk, cropHealthRisk, pestRisk))
-        val recommendation = buildRecommendation(waterStressRisk, heatRisk, cropHealthRisk, pestRisk)
+        val rainSoon = input.rainOutlook == RainOutlook.RAIN_EXPECTED_SOON
+        val recommendation = buildRecommendation(waterStressRisk, heatRisk, cropHealthRisk, pestRisk, rainSoon)
 
         return DecisionOutput(
             overallRisk = overallRisk,
@@ -49,21 +52,27 @@ object DecisionEngine {
             heatRisk = heatRisk,
             cropHealthRisk = cropHealthRisk,
             recommendation = recommendation,
-            confidence = input.modelOutput?.probability ?: 1f,
+            confidence = when {
+                input.modelOutput != null -> input.modelOutput.probability
+                input.sensors.moistureSource == MoistureSource.ESTIMATED -> DecisionRules.ESTIMATED_MOISTURE_CONFIDENCE
+                waterStressRisk == RiskLevel.UNKNOWN -> 0f
+                else -> 1f
+            },
             reasons = buildReasons(input, waterStressRisk, heatRisk, cropHealthRisk, pestRisk),
             pestRisk = pestRisk,
-            timing = buildTiming(overallRisk, heatRisk),
+            timing = if (recommendation == RecommendationOutcome.SkipIrrigationRain) TimingOutcome.NoActionNeeded else buildTiming(overallRisk, heatRisk),
             expectedBenefit = buildExpectedBenefit(overallRisk),
             fertilizerRecommendation = fertilizerRecommendation,
             marketInsight = marketInsight,
             triggeredRules = buildRuleIds(input, waterStressRisk, heatRisk, cropHealthRisk, pestRisk),
             ruleSetLabel = "${ruleSet.regionLabel}/${ruleSet.cropLabel}",
             engineVersion = ENGINE_VERSION,
+            irrigationAction = irrigationActionFor(waterStressRisk, rainSoon),
         )
     }
 
     /** Bump whenever a threshold or rule in this file changes, so audit records say which rules decided. */
-    const val ENGINE_VERSION = "rules-v1"
+    const val ENGINE_VERSION = "rules-v2"
 
     private fun buildRuleIds(
         input: DecisionInput,
@@ -72,7 +81,15 @@ object DecisionEngine {
         cropHealthRisk: RiskLevel,
         pestRisk: RiskLevel,
     ): List<String> = buildList {
-        add(if (input.modelOutput != null) "WATER_STRESS_FROM_MODEL_$waterStressRisk" else "WATER_STRESS_FROM_MOISTURE_$waterStressRisk")
+        add(
+            when {
+                input.modelOutput != null -> "WATER_STRESS_FROM_MODEL_$waterStressRisk"
+                input.sensors.moistureSource == MoistureSource.ESTIMATED -> "WATER_STRESS_FROM_ESTIMATE_$waterStressRisk"
+                else -> "WATER_STRESS_FROM_MOISTURE_$waterStressRisk"
+            },
+        )
+        input.sensorProblems.forEach { add("SENSOR_LEFT_OUT_${it.sensor}_${it.fault}") }
+        if (input.stormExpected) add("STORM_EXPECTED")
         add("HEAT_$heatRisk")
         if (cropHealthRisk != RiskLevel.UNKNOWN) add("CROP_HEALTH_$cropHealthRisk")
         if (pestRisk != RiskLevel.UNKNOWN) add("PEST_$pestRisk")
@@ -156,18 +173,29 @@ object DecisionEngine {
         heatRisk: RiskLevel,
         cropHealthRisk: RiskLevel,
         pestRisk: RiskLevel,
+        rainSoon: Boolean,
     ): RecommendationOutcome = when {
         waterStressRisk == RiskLevel.HIGH && heatRisk == RiskLevel.HIGH -> RecommendationOutcome.IrrigateSevere
         waterStressRisk == RiskLevel.HIGH -> RecommendationOutcome.IrrigateWaterHigh
         heatRisk == RiskLevel.HIGH -> RecommendationOutcome.ShadeOrIrrigateHeat
         pestRisk == RiskLevel.HIGH -> RecommendationOutcome.TreatPestDetected
         cropHealthRisk == RiskLevel.HIGH -> RecommendationOutcome.ReviewCropHealthHigh
+        // Only a moderate shortage waits for rain. A critically dry crop is never told to bet on a forecast.
+        waterStressRisk == RiskLevel.MEDIUM && rainSoon -> RecommendationOutcome.SkipIrrigationRain
         waterStressRisk == RiskLevel.MEDIUM -> RecommendationOutcome.PlanIrrigationSoon
         heatRisk == RiskLevel.MEDIUM -> RecommendationOutcome.MonitorTemperature
         pestRisk == RiskLevel.MEDIUM -> RecommendationOutcome.MonitorPestRisk
         cropHealthRisk == RiskLevel.MEDIUM -> RecommendationOutcome.ReviewCropHealthModerate
         waterStressRisk == RiskLevel.LOW && heatRisk == RiskLevel.LOW -> RecommendationOutcome.HealthyRange
+        waterStressRisk == RiskLevel.LOW -> RecommendationOutcome.NoIrrigationNeeded
         else -> RecommendationOutcome.NotEnoughData
+    }
+
+    private fun irrigationActionFor(waterStressRisk: RiskLevel, rainSoon: Boolean): IrrigationAction = when (waterStressRisk) {
+        RiskLevel.HIGH -> IrrigationAction.IRRIGATE
+        RiskLevel.MEDIUM -> if (rainSoon) IrrigationAction.SKIP_RAIN else IrrigationAction.PLAN
+        RiskLevel.LOW -> IrrigationAction.SKIP
+        RiskLevel.UNKNOWN -> IrrigationAction.UNKNOWN
     }
 
     private fun buildTiming(overallRisk: RiskLevel, heatRisk: RiskLevel): TimingOutcome = when {
@@ -195,7 +223,11 @@ object DecisionEngine {
         val reasons = mutableListOf<ReasonOutcome>()
         val sensors = input.sensors
 
-        reasons += ReasonOutcome.SoilMoisture(sensors.soilMoisturePct, waterStressRisk)
+        reasons += when (sensors.moistureSource) {
+            MoistureSource.SENSOR -> ReasonOutcome.SoilMoisture(sensors.soilMoisturePct, waterStressRisk)
+            MoistureSource.ESTIMATED -> ReasonOutcome.EstimatedMoisture(sensors.soilMoisturePct, waterStressRisk)
+            MoistureSource.NONE -> ReasonOutcome.MoistureNotKnown
+        }
 
         input.modelOutput?.let { modelOutput ->
             reasons += ReasonOutcome.ModelPrediction(modelOutput.riskLevel, (modelOutput.probability * 100).toInt())
@@ -219,9 +251,11 @@ object DecisionEngine {
             reasons += ReasonOutcome.RainExpectedSoon
         }
 
+        if (input.stormExpected) reasons += ReasonOutcome.StormExpected
         if (!input.deviceOnline) {
             reasons += ReasonOutcome.DeviceOffline
         }
+        input.sensorProblems.forEach { reasons += ReasonOutcome.SensorNotTrusted(it) }
 
         return reasons
     }

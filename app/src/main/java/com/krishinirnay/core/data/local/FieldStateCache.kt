@@ -4,18 +4,19 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.krishinirnay.core.audit.AuditMapper
+import com.krishinirnay.core.audit.AuditReason
 import com.krishinirnay.core.data.model.AppMode
 import com.krishinirnay.core.data.model.DecisionOutput
 import com.krishinirnay.core.data.model.DeviceStatus
 import com.krishinirnay.core.data.model.DiseaseResult
 import com.krishinirnay.core.data.model.FieldState
+import com.krishinirnay.core.data.model.MoistureSource
 import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.model.SensorReading
-import com.krishinirnay.core.decision.BenefitOutcome
-import com.krishinirnay.core.decision.ReasonOutcome
-import com.krishinirnay.core.decision.RecommendationOutcome
-import com.krishinirnay.core.decision.TimingOutcome
+import com.krishinirnay.core.decision.IrrigationAction
+import com.krishinirnay.core.sensor.SensorProblem
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -82,7 +83,6 @@ private data class CachedFieldStateDto(
     val cropHealthRisk: String,
     val recommendation: String,
     val confidence: Float,
-    val reasons: List<CachedReasonDto>,
     val diseaseLabel: String?,
     val diseaseDisplayName: String?,
     val diseaseConfidence: Float?,
@@ -100,83 +100,13 @@ private data class CachedFieldStateDto(
     val pestRiskLevel: String? = null,
     val pestModelVersion: String? = null,
     val pestScannedAtMillis: Long? = null,
+    // Outcomes and reasons reuse the audit trail's own mapping, so a new one only has to be added there.
+    val auditReasons: List<AuditReason> = emptyList(),
+    val moistureSource: String = MoistureSource.SENSOR.name,
+    val irrigationAction: String = IrrigationAction.UNKNOWN.name,
+    val decisionId: String = "",
+    val sensorProblems: List<SensorProblem> = emptyList(),
 )
-
-/**
- * [RecommendationOutcome]/[ReasonOutcome] are plain sealed Kotlin types (no
- * kotlinx.serialization annotations — keeping core/decision free of that
- * dependency), so they're encoded here as a stable `type` tag plus whatever
- * fields that variant carries, the same way [RiskLevel] is encoded via `.name`.
- */
-@Serializable
-private data class CachedReasonDto(
-    val type: String,
-    val pct: Float? = null,
-    val risk: String? = null,
-    val confidencePct: Int? = null,
-    val celsius: Float? = null,
-    val diseaseName: String? = null,
-    val pestName: String? = null,
-)
-
-private fun RecommendationOutcome.toKey(): String = this::class.simpleName!!
-
-private fun recommendationFromKey(key: String): RecommendationOutcome = when (key) {
-    "IrrigateSevere" -> RecommendationOutcome.IrrigateSevere
-    "IrrigateWaterHigh" -> RecommendationOutcome.IrrigateWaterHigh
-    "ShadeOrIrrigateHeat" -> RecommendationOutcome.ShadeOrIrrigateHeat
-    "ReviewCropHealthHigh" -> RecommendationOutcome.ReviewCropHealthHigh
-    "PlanIrrigationSoon" -> RecommendationOutcome.PlanIrrigationSoon
-    "MonitorTemperature" -> RecommendationOutcome.MonitorTemperature
-    "ReviewCropHealthModerate" -> RecommendationOutcome.ReviewCropHealthModerate
-    "HealthyRange" -> RecommendationOutcome.HealthyRange
-    "TreatPestDetected" -> RecommendationOutcome.TreatPestDetected
-    "MonitorPestRisk" -> RecommendationOutcome.MonitorPestRisk
-    else -> RecommendationOutcome.NotEnoughData
-}
-
-private fun TimingOutcome.toKey(): String = this::class.simpleName!!
-
-private fun timingFromKey(key: String): TimingOutcome = when (key) {
-    "Immediate" -> TimingOutcome.Immediate
-    "ThisEvening" -> TimingOutcome.ThisEvening
-    "Within24Hours" -> TimingOutcome.Within24Hours
-    "Within3Days" -> TimingOutcome.Within3Days
-    else -> TimingOutcome.NoActionNeeded
-}
-
-private fun BenefitOutcome.toKey(): String = this::class.simpleName!!
-
-private fun benefitFromKey(key: String): BenefitOutcome = when (key) {
-    "PreventCropLoss" -> BenefitOutcome.PreventCropLoss
-    "ImprovedYield" -> BenefitOutcome.ImprovedYield
-    "HealthyGrowthContinues" -> BenefitOutcome.HealthyGrowthContinues
-    else -> BenefitOutcome.Unknown
-}
-
-private fun ReasonOutcome.toDto(): CachedReasonDto = when (this) {
-    is ReasonOutcome.SoilMoisture -> CachedReasonDto(type = "SoilMoisture", pct = pct, risk = risk.name)
-    is ReasonOutcome.ModelPrediction -> CachedReasonDto(type = "ModelPrediction", risk = risk.name, confidencePct = confidencePct)
-    is ReasonOutcome.Temperature -> CachedReasonDto(type = "Temperature", celsius = celsius, risk = risk.name)
-    ReasonOutcome.CropHealthNotAssessed -> CachedReasonDto(type = "CropHealthNotAssessed")
-    is ReasonOutcome.CropHealthAssessed -> CachedReasonDto(type = "CropHealthAssessed", diseaseName = diseaseName, risk = risk.name)
-    ReasonOutcome.DeviceOffline -> CachedReasonDto(type = "DeviceOffline")
-    ReasonOutcome.PestNotAssessed -> CachedReasonDto(type = "PestNotAssessed")
-    is ReasonOutcome.PestAssessed -> CachedReasonDto(type = "PestAssessed", pestName = pestName, risk = risk.name)
-    ReasonOutcome.RainExpectedSoon -> CachedReasonDto(type = "RainExpectedSoon")
-}
-
-private fun CachedReasonDto.toDomain(): ReasonOutcome = when (type) {
-    "SoilMoisture" -> ReasonOutcome.SoilMoisture(pct!!, RiskLevel.valueOf(risk!!))
-    "ModelPrediction" -> ReasonOutcome.ModelPrediction(RiskLevel.valueOf(risk!!), confidencePct!!)
-    "Temperature" -> ReasonOutcome.Temperature(celsius!!, RiskLevel.valueOf(risk!!))
-    "CropHealthAssessed" -> ReasonOutcome.CropHealthAssessed(diseaseName, RiskLevel.valueOf(risk!!))
-    "DeviceOffline" -> ReasonOutcome.DeviceOffline
-    "PestAssessed" -> ReasonOutcome.PestAssessed(pestName, RiskLevel.valueOf(risk!!))
-    "RainExpectedSoon" -> ReasonOutcome.RainExpectedSoon
-    "PestNotAssessed" -> ReasonOutcome.PestNotAssessed
-    else -> ReasonOutcome.CropHealthNotAssessed
-}
 
 private fun FieldState.toDto() = CachedFieldStateDto(
     fieldId = fieldId,
@@ -195,9 +125,8 @@ private fun FieldState.toDto() = CachedFieldStateDto(
     waterStressRisk = decision.waterStressRisk.name,
     heatRisk = decision.heatRisk.name,
     cropHealthRisk = decision.cropHealthRisk.name,
-    recommendation = decision.recommendation.toKey(),
+    recommendation = decision.recommendation.toString(),
     confidence = decision.confidence,
-    reasons = decision.reasons.map(ReasonOutcome::toDto),
     diseaseLabel = diseaseResult?.label,
     diseaseDisplayName = diseaseResult?.displayName,
     diseaseConfidence = diseaseResult?.confidence,
@@ -206,14 +135,19 @@ private fun FieldState.toDto() = CachedFieldStateDto(
     diseaseScannedAtMillis = diseaseResult?.scannedAt?.toEpochMilli(),
     dataSource = dataSource.name,
     pestRisk = decision.pestRisk.name,
-    timing = decision.timing.toKey(),
-    expectedBenefit = decision.expectedBenefit.toKey(),
+    timing = decision.timing.toString(),
+    expectedBenefit = decision.expectedBenefit.toString(),
     pestDetected = pestResult?.detected,
     pestLabel = pestResult?.label,
     pestConfidence = pestResult?.confidence,
     pestRiskLevel = pestResult?.riskLevel?.name,
     pestModelVersion = pestResult?.modelVersion,
     pestScannedAtMillis = pestResult?.scannedAt?.toEpochMilli(),
+    auditReasons = decision.reasons.map { with(AuditMapper) { it.toAudit() } },
+    moistureSource = sensors.moistureSource.name,
+    irrigationAction = decision.irrigationAction.name,
+    decisionId = decision.decisionId,
+    sensorProblems = sensorProblems,
 )
 
 private fun CachedFieldStateDto.toDomain() = FieldState(
@@ -227,6 +161,7 @@ private fun CachedFieldStateDto.toDomain() = FieldState(
         potassiumPpm = potassiumPpm,
         ph = ph,
         timestamp = Instant.ofEpochMilli(sensorTimestampMillis),
+        moistureSource = runCatching { MoistureSource.valueOf(moistureSource) }.getOrDefault(MoistureSource.NONE),
     ),
     deviceStatus = DeviceStatus(
         isOnline = deviceOnline,
@@ -238,12 +173,14 @@ private fun CachedFieldStateDto.toDomain() = FieldState(
         waterStressRisk = RiskLevel.valueOf(waterStressRisk),
         heatRisk = RiskLevel.valueOf(heatRisk),
         cropHealthRisk = RiskLevel.valueOf(cropHealthRisk),
-        recommendation = recommendationFromKey(recommendation),
+        recommendation = AuditMapper.recommendationOf(recommendation),
         confidence = confidence,
-        reasons = reasons.map(CachedReasonDto::toDomain),
+        reasons = auditReasons.mapNotNull { with(AuditMapper) { it.toOutcome() } },
         pestRisk = runCatching { RiskLevel.valueOf(pestRisk) }.getOrDefault(RiskLevel.UNKNOWN),
-        timing = timingFromKey(timing),
-        expectedBenefit = benefitFromKey(expectedBenefit),
+        timing = AuditMapper.timingOf(timing),
+        expectedBenefit = AuditMapper.benefitOf(expectedBenefit),
+        irrigationAction = runCatching { IrrigationAction.valueOf(irrigationAction) }.getOrDefault(IrrigationAction.UNKNOWN),
+        decisionId = decisionId,
     ),
     diseaseResult = if (diseaseLabel != null && diseaseDisplayName != null && diseaseConfidence != null &&
         diseaseRiskLevel != null && diseaseModelVersion != null && diseaseScannedAtMillis != null
@@ -274,5 +211,6 @@ private fun CachedFieldStateDto.toDomain() = FieldState(
         null
     },
     history = emptyList(),
+    sensorProblems = sensorProblems,
     dataSource = AppMode.valueOf(dataSource),
 )

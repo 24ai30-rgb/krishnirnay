@@ -1,0 +1,33 @@
+crop,water,kind,n_kg_ha,p2o5_kg_ha,k2o_kg_ha,n_split,source,url
+COTTON,IRRIGATED,HYBRID,100,50,50,D0:33;D30:33;D60:34,Maharashtra package of practices (cotton p.2),https://static.vikaspedia.in/media/files_en/agriculture/crop-production/package-of-practices/practices-for-maharastra.pdf
+RICE,ANY,SHORT_VARIETY,120,40,40,STAGES4,TNAU Crop Production Guide Agriculture 2020 p.21 and p.23 (tracts outside the Cauvery delta),https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+RICE,ANY,LONG_VARIETY,150,50,50,STAGES4,TNAU Crop Production Guide Agriculture 2020 p.21 and p.23,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+RICE,ANY,HYBRID,175,60,60,STAGES4,TNAU Crop Production Guide Agriculture 2020 p.21 and p.23,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+WHEAT,IRRIGATED,ALL,80,40,40,D0:50;D20:50,TNAU Crop Production Guide Agriculture 2020 p.123-124,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+MAIZE,ANY,VARIETY,135,62.5,50,D0:25;D25:50;D45:25,TNAU Crop Production Guide Agriculture 2020 p.105 and p.108,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+MAIZE,ANY,HYBRID,250,75,75,D0:25;D25:50;D45:25,TNAU Crop Production Guide Agriculture 2020 p.105 and p.108,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+SORGHUM,ANY,ALL,90,45,45,D0:50;D15:25;D30:25,TNAU Crop Production Guide Agriculture 2020 p.68-69,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+PEARL_MILLET,ANY,VARIETY,70,35,35,D0:25;D15:50;D30:25,TNAU Crop Production Guide Agriculture 2020 p.84,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+PEARL_MILLET,ANY,HYBRID,80,40,40,D0:25;D15:50;D30:25,TNAU Crop Production Guide Agriculture 2020 p.84,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+FINGER_MILLET,ANY,ALL,60,30,30,D0:50;D25:25;D40:25,TNAU Crop Production Guide Agriculture 2020 p.95,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+PIGEON_PEA,RAINFED,ALL,12.5,25,12.5,D0:100,TNAU Crop Production Guide Agriculture 2020 p.127,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+PIGEON_PEA,IRRIGATED,ALL,25,50,25,D0:100,TNAU Crop Production Guide Agriculture 2020 p.127,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+BLACK_GRAM,RAINFED,ALL,12.5,25,12.5,D0:100,TNAU Crop Production Guide Agriculture 2020 p.138,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+BLACK_GRAM,IRRIGATED,ALL,25,50,25,D0:100,TNAU Crop Production Guide Agriculture 2020 p.138,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+GREEN_GRAM,RAINFED,ALL,12.5,25,12.5,D0:100,TNAU Crop Production Guide Agriculture 2020 p.147,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+GREEN_GRAM,IRRIGATED,ALL,25,50,25,D0:100,TNAU Crop Production Guide Agriculture 2020 p.147,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+CHICKPEA,RAINFED,ALL,12.5,25,12.5,D0:100,TNAU Crop Production Guide Agriculture 2020 p.163,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+CHICKPEA,IRRIGATED,ALL,25,50,25,D0:100,TNAU Agritech Portal bengalgram page (the guide p.163 misprints 5 for 50 kg P2O5),https://agritech.tnau.ac.in/agriculture/agri_nutrientmgt_bengalgram.html
+SOYBEAN,RAINFED,ALL,20,40,20,D0:100,TNAU Crop Production Guide Agriculture 2020 p.176,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+SOYBEAN,IRRIGATED,ALL,20,80,40,D0:100,TNAU Crop Production Guide Agriculture 2020 p.175,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+GROUNDNUT,RAINFED,ALL,10,10,45,,TNAU Crop Production Guide Agriculture 2020 p.185,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+GROUNDNUT,IRRIGATED,ALL,25,50,75,,TNAU Crop Production Guide Agriculture 2020 p.188,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+SESAME,RAINFED,ALL,23,13,13,,TNAU Crop Production Guide Agriculture 2020 p.200,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+SESAME,IRRIGATED,ALL,35,23,23,,TNAU Crop Production Guide Agriculture 2020 p.200,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+SUGARCANE,IRRIGATED,ALL,300,100,200,D30:33;D60:33;D90:34,TNAU Crop Production Guide Agriculture 2020 p.290 and p.294,https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf
+POTATO,IRRIGATED,ALL,120,240,120,D0:50;D30:50,TNAU Crop Production Guide Horticulture 2020 p.134,https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf
+TOMATO,IRRIGATED,VARIETY,150,100,100,D0:50;FLOWERING:50,TNAU Crop Production Guide Horticulture 2020 p.303,https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf
+ONION,IRRIGATED,SMALL_ONION,60,60,30,D0:50;D30:50,TNAU Crop Production Guide Horticulture 2020 p.149 (small onion),https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf
+ONION,IRRIGATED,COMMON_ONION,100,150,75,D0:50;D30:50,TNAU Crop Production Guide Horticulture 2020 p.151 (common onion),https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf
+CHILLI,IRRIGATED,HYBRID,120,80,80,D0:25;D30:25;D60:25;D90:25,TNAU Crop Production Guide Horticulture 2020 p.74,https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf
+CAPSICUM,IRRIGATED,ALL,160,60,30,D0:25;D30:25;D60:25;D90:25,TNAU Crop Production Guide Horticulture 2020 p.79,https://agritech.tnau.ac.in/pdf/HORTICULTURE.pdf

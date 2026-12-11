@@ -1,5 +1,25 @@
 package com.krishinirnay.core.data.composite
 
+import com.krishinirnay.core.crop.Crop
+import com.krishinirnay.core.data.local.FarmStores
+import com.krishinirnay.core.data.model.AppMode
+import com.krishinirnay.core.data.model.MoistureSource
+import com.krishinirnay.core.decision.stormExpected
+import com.krishinirnay.core.fertilizer.FertilizerDoses
+import com.krishinirnay.core.sensor.SensorFault
+import com.krishinirnay.core.sensor.SensorHealth
+import com.krishinirnay.core.sensor.SensorKind
+import com.krishinirnay.core.sensor.SensorHealthState
+import com.krishinirnay.core.sensor.SensorProblem
+import com.krishinirnay.core.sensor.without
+import com.krishinirnay.core.waterbalance.CropWaterTable
+import com.krishinirnay.core.waterbalance.SoilTexture
+import com.krishinirnay.core.waterbalance.SoilWater
+import com.krishinirnay.core.waterbalance.WaterBalance
+import com.krishinirnay.core.waterbalance.Watering
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.DecisionOutput
 import com.krishinirnay.core.data.model.DiseaseResult
@@ -58,13 +78,82 @@ class FieldDecisionResolver @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val weatherRepository: WeatherRepository,
     private val marketRepository: MarketRepository,
+    private val farm: FarmStores,
+    private val doseTable: FertilizerDoses,
 ) {
+    /** Mock Mode's sensor memory. It lives only as long as the app, so a demo fault never touches the real sensor's record. */
+    private var mockHealth = SensorHealthState()
+    private var mockHealthFrom = Instant.EPOCH
+
+    /**
+     * Looks at a raw reading before anything uses it: values that can't be right are taken out, and a missing soil
+     * value is replaced by the water-balance estimate (marked as one) when there are enough facts for it.
+     */
+    suspend fun check(mode: AppMode, raw: SensorReading, lastSeenAt: Instant, now: Instant = Instant.now()): CheckedReading {
+        val known = if (mode == AppMode.MOCK) mockHealthAt(raw.timestamp) else farm.sensorHealth.read()
+        val measured = raw.moistureSource == MoistureSource.SENSOR
+        val problems = when {
+            measured -> {
+                val result = SensorHealth.check(known, raw, lastSeenAt.toEpochMilli(), now.toEpochMilli())
+                if (result.state != known) {
+                    if (mode == AppMode.MOCK) mockHealth = result.state else farm.sensorHealth.update { result.state }
+                }
+                result.problems
+            }
+            // Nothing measured now, but this farm had a sensor before: it went silent.
+            known.channels.isNotEmpty() -> listOf(SensorProblem(SensorKind.DEVICE, SensorFault.OFFLINE_TOO_LONG))
+            // This farm has never had a sensor, so nothing can be broken.
+            else -> emptyList()
+        }
+        val trusted = raw.without(problems).let { if (measured) it else it.copy(moistureSource = MoistureSource.NONE) }
+        if (trusted.usableMoisturePct != null) return CheckedReading(trusted, problems)
+
+        val estimate = estimateSoilWater(mode, now) as? SoilWater.Estimated
+        return CheckedReading(
+            if (estimate == null) trusted else trusted.copy(soilMoisturePct = estimate.percent, moistureSource = MoistureSource.ESTIMATED),
+            problems,
+        )
+    }
+
+    /** A demo scenario makes values jump on purpose: start the demo's sensor memory again from this moment. */
+    fun restartMockSensor(health: SensorHealthState = SensorHealthState(), from: Instant = Instant.now()) {
+        mockHealth = health
+        mockHealthFrom = from
+    }
+
+    /** A reading from before the restart still belongs to the old scenario and is judged without a memory. */
+    private fun mockHealthAt(time: Instant) = if (time < mockHealthFrom) SensorHealthState() else mockHealth
+
+    /** The no-sensor estimate from weather, soil, crop and the farmer's waterings — or which fact is missing. */
+    fun estimateSoilWater(mode: AppMode, now: Instant = Instant.now()): SoilWater {
+        val profile = profileRepository.profile.value
+        val weather = weatherRepository.weather.value
+        val demo = mode == AppMode.MOCK
+        val crop = Crop.from(profile.primaryCrop) ?: if (demo && profile.primaryCrop.isNullOrBlank()) Crop.COTTON else null
+        return WaterBalance.estimate(
+            crop = crop,
+            soil = SoilTexture.from(profile.soilType),
+            latitudeDeg = profile.farmLocation.latitude ?: weather.latitude,
+            sowingDate = profile.sowingDate?.atZone(ZoneId.systemDefault())?.toLocalDate(),
+            stage = CropWaterTable.stageFromText(profile.seedlingStage),
+            days = weather.recentDays,
+            waterings = farm.waterings.current.filter { it.demo == demo }.map {
+                Watering(Instant.ofEpochMilli(it.atMillis).atZone(ZoneId.systemDefault()).toLocalDate(), depthMm(it.litres, profile.farmSizeAcres))
+            },
+        )
+    }
+
+    /** 1 litre on 1 m² is 1 mm. 1 acre = 4046.86 m². */
+    private fun depthMm(litres: Float?, acres: Float): Float? =
+        if (litres == null || acres <= 0f) null else litres / (acres * 4046.86f)
+
     fun evaluate(
         sensors: SensorReading,
         modelOutput: IrrigationModelOutput?,
         diseaseResult: DiseaseResult?,
         pestResult: PestResult?,
         deviceOnline: Boolean,
+        sensorProblems: List<SensorProblem> = emptyList(),
     ): DecisionOutput {
         val profile = profileRepository.profile.value
 
@@ -74,7 +163,8 @@ class FieldDecisionResolver @Inject constructor(
         )
 
         val cropStage = profile.seedlingStage.ifBlank { null }
-        val rainOutlook = weatherRepository.weather.value.toRainOutlook()
+        val weather = weatherRepository.weather.value
+        val rainOutlook = weather.toRainOutlook()
 
         val input = DecisionInput(
             sensors = sensors,
@@ -84,6 +174,8 @@ class FieldDecisionResolver @Inject constructor(
             pestResult = pestResult,
             rainOutlook = rainOutlook,
             cropStage = cropStage,
+            sensorProblems = sensorProblems,
+            stormExpected = weather.stormExpected(),
         )
 
         val fertilizerRecommendation = FertilizerAdvisor.recommend(
@@ -93,20 +185,34 @@ class FieldDecisionResolver @Inject constructor(
                 soilType = profile.soilType,
                 cropStage = cropStage,
                 farmAreaAcres = profile.farmSizeAcres,
-                soilMoisturePct = sensors.soilMoisturePct,
+                soilMoisturePct = sensors.usableMoisturePct,
                 nitrogenPpm = sensors.nitrogenPpm,
                 phosphorusPpm = sensors.phosphorusPpm,
                 potassiumPpm = sensors.potassiumPpm,
                 irrigationMethod = profile.irrigationMethod,
                 rainOutlook = rainOutlook,
+                soilCard = farm.soilCard.current.takeIf { it.hasNutrients },
+                doseTable = doseTable.rows,
             ),
         )
 
         val marketInsight = marketRepository.market.value.toMarketInsight()
 
-        return DecisionEngine.evaluate(input, ruleSet, fertilizerRecommendation, marketInsight)
+        val decision = DecisionEngine.evaluate(input, ruleSet, fertilizerRecommendation, marketInsight)
+        return decision.copy(decisionId = decisionIdFor(decision, LocalDate.now()))
     }
 }
+
+/** A reading after the checks, and what was wrong with the raw one. */
+data class CheckedReading(val sensors: SensorReading, val problems: List<SensorProblem>)
+
+/** The charts show what was measured: estimates and distrusted values are left out. */
+fun List<SensorReading>.plusMeasured(reading: SensorReading, limit: Int): List<SensorReading> =
+    if (reading.moistureSource == MoistureSource.SENSOR) (this + reading).takeLast(limit) else this
+
+/** The same advice on the same day always gets the same id, also after a restart. */
+internal fun decisionIdFor(decision: DecisionOutput, day: LocalDate): String =
+    "d-${day.toString().replace("-", "")}-${decision.recommendation}-${decision.overallRisk}"
 
 private fun MarketState.toMarketInsight(): MarketInsight {
     val modalPrice = currentPricePerQuintal

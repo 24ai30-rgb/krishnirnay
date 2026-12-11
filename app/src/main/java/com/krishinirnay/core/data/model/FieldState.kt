@@ -1,5 +1,7 @@
 package com.krishinirnay.core.data.model
 
+import com.krishinirnay.core.sensor.SensorProblem
+
 /**
  * The single source of truth every screen's ViewModel reads from (via
  * `FieldStateRepository.fieldState: StateFlow<FieldState>`). No screen
@@ -16,4 +18,6 @@ data class FieldState(
     /** Capped ring buffer for Analytics — session-depth only, see docs/architecture.md. */
     val history: List<SensorReading> = emptyList(),
     val dataSource: AppMode,
+    /** Sensor values that could not be trusted and were left out of [decision] — see core/sensor/SensorHealth. */
+    val sensorProblems: List<SensorProblem> = emptyList(),
 )

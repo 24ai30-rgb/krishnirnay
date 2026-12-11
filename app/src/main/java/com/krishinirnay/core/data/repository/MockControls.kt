@@ -1,6 +1,7 @@
 package com.krishinirnay.core.data.repository
 
 import com.krishinirnay.core.mock.SensorScenario
+import com.krishinirnay.core.sensor.SensorFault
 
 /**
  * Presenter/developer-triggerable overrides, implemented by whichever
@@ -16,4 +17,7 @@ interface MockControls {
 
     /** Jumps Mock Mode's simulated sensor readings to a specific scenario — see [SensorScenario]. */
     fun applySensorScenario(scenario: SensorScenario)
+
+    /** Breaks the simulated sensor in one of the ways [com.krishinirnay.core.sensor.SensorHealth] can notice. */
+    fun simulateSensorFault(fault: SensorFault)
 }

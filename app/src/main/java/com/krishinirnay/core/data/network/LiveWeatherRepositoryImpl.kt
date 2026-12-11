@@ -4,6 +4,11 @@ import com.krishinirnay.core.common.ApplicationScope
 import com.krishinirnay.core.data.local.WeatherStateCache
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.DayForecast
+import com.krishinirnay.core.data.model.HourForecast
+import com.krishinirnay.core.waterbalance.PastDay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
 import com.krishinirnay.core.data.model.FarmLocation
 import com.krishinirnay.core.data.model.WeatherCondition
 import com.krishinirnay.core.data.model.WeatherState
@@ -180,6 +185,17 @@ private fun WeatherResponseDto.toDomain(): WeatherState = WeatherState(
     },
     rainfallMm = rainfall_mm,
     status = DataSourceStatus.LIVE,
+    recentDays = recent_days.mapNotNull { day ->
+        runCatching { PastDay(LocalDate.parse(day.date), day.high_c, day.low_c, day.rainfall_mm) }.getOrNull()
+    },
+    nextHours = next_hours.mapNotNull { hour ->
+        runCatching {
+            HourForecast(LocalDateTime.parse(hour.time), hour.wind_kph, hour.humidity_pct, hour.rain_chance_pct, hour.rainfall_mm, hour.storm)
+        }.getOrNull()
+    },
+    latitude = latitude,
+    source = source,
+    fetchedAt = Instant.now(),
 )
 
 private fun conditionFrom(raw: String): WeatherCondition =

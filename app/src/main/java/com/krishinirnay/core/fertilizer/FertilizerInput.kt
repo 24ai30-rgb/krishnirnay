@@ -1,5 +1,6 @@
 package com.krishinirnay.core.fertilizer
 
+import java.time.LocalDate
 import com.krishinirnay.core.data.model.IrrigationMethod
 import com.krishinirnay.core.decision.RainOutlook
 
@@ -22,4 +23,8 @@ data class FertilizerInput(
     val potassiumPpm: Float?,
     val irrigationMethod: IrrigationMethod?,
     val rainOutlook: RainOutlook = RainOutlook.UNKNOWN,
+    val soilCard: SoilHealthCard? = null,
+    /** The cited general doses (`assets/data/fertilizer_doses.csv`). */
+    val doseTable: List<FertilizerDose> = emptyList(),
+    val today: LocalDate = LocalDate.now(),
 )

@@ -1,5 +1,6 @@
 package com.krishinirnay.data
 
+import com.krishinirnay.core.data.composite.CheckedReading
 import com.krishinirnay.core.data.composite.FieldDecisionResolver
 import com.krishinirnay.core.data.local.FieldStateCache
 import com.krishinirnay.core.data.model.DecisionOutput
@@ -64,6 +65,7 @@ class LiveFieldStateRepositoryImplTest {
             val fieldStateCache = mockk<FieldStateCache>(relaxed = true)
             val settingsRepository = mockk<SettingsRepository>(relaxed = true)
             val fieldDecisionResolver = mockk<FieldDecisionResolver>()
+            coEvery { fieldDecisionResolver.check(any(), any(), any(), any()) } answers { CheckedReading(secondArg(), emptyList()) }
             every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns stubDecision()
 
             coEvery { fieldStateCache.load(any()) } returns null
@@ -111,6 +113,7 @@ class LiveFieldStateRepositoryImplTest {
             val sensorApiService = mockk<SensorApiService>()
             val fieldStateCache = mockk<FieldStateCache>(relaxed = true)
             val fieldDecisionResolver = mockk<FieldDecisionResolver>()
+            coEvery { fieldDecisionResolver.check(any(), any(), any(), any()) } answers { CheckedReading(secondArg(), emptyList()) }
             every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns stubDecision()
             coEvery { fieldStateCache.load(any()) } returns null
             // Exactly what the server serves while the ESP32 runs with its DHT11 disabled.
@@ -151,6 +154,7 @@ class LiveFieldStateRepositoryImplTest {
         coEvery { fieldStateCache.load(any()) } returns null
         coEvery { fieldStateCache.save(any()) } returns Unit
         coEvery { sensorApiService.getLatestSensor() } throws RuntimeException("not exercised by this test")
+        coEvery { fieldDecisionResolver.check(any(), any(), any(), any()) } answers { CheckedReading(secondArg(), emptyList()) }
         every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns distinctiveDecision()
 
         val repo = LiveFieldStateRepositoryImpl(

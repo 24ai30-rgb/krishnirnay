@@ -14,6 +14,9 @@ import com.krishinirnay.core.decision.RainOutlook
 import com.krishinirnay.core.decision.ReasonOutcome
 import com.krishinirnay.core.decision.RecommendationOutcome
 import com.krishinirnay.core.decision.TimingOutcome
+import com.krishinirnay.core.sensor.SensorFault
+import com.krishinirnay.core.sensor.SensorKind
+import com.krishinirnay.core.sensor.SensorProblem
 import com.krishinirnay.core.simulation.ScenarioBaseline
 import com.krishinirnay.core.simulation.ScenarioInputs
 import com.krishinirnay.core.simulation.ScenarioPreset
@@ -201,6 +204,7 @@ object AuditMapper {
         triggeredRules = triggeredRules,
         ruleSetLabel = ruleSetLabel,
         engineVersion = engineVersion,
+        decisionId = decisionId,
     )
 
     fun ReasonOutcome.toAudit(): AuditReason = when (this) {
@@ -213,6 +217,10 @@ object AuditMapper {
         ReasonOutcome.PestNotAssessed -> AuditReason("PEST_NOT_ASSESSED")
         is ReasonOutcome.PestAssessed -> AuditReason("PEST_ASSESSED", risk = risk.name, name = pestName)
         ReasonOutcome.RainExpectedSoon -> AuditReason("RAIN_EXPECTED_SOON")
+        is ReasonOutcome.EstimatedMoisture -> AuditReason("ESTIMATED_MOISTURE", value = pct, risk = risk.name)
+        ReasonOutcome.MoistureNotKnown -> AuditReason("MOISTURE_NOT_KNOWN")
+        is ReasonOutcome.SensorNotTrusted -> AuditReason("SENSOR_NOT_TRUSTED", name = "${problem.sensor.name}:${problem.fault.name}")
+        ReasonOutcome.StormExpected -> AuditReason("STORM_EXPECTED")
     }
 
     // ---- audit -> domain (for localised rendering with the existing AppStrings.textFor) ----------------------
@@ -229,6 +237,13 @@ object AuditMapper {
         "PEST_NOT_ASSESSED" -> ReasonOutcome.PestNotAssessed
         "PEST_ASSESSED" -> ReasonOutcome.PestAssessed(name, riskOf(risk))
         "RAIN_EXPECTED_SOON" -> ReasonOutcome.RainExpectedSoon
+        "ESTIMATED_MOISTURE" -> value?.let { ReasonOutcome.EstimatedMoisture(it, riskOf(risk)) }
+        "MOISTURE_NOT_KNOWN" -> ReasonOutcome.MoistureNotKnown
+        "SENSOR_NOT_TRUSTED" -> runCatching {
+            val (sensor, fault) = name.orEmpty().split(":")
+            ReasonOutcome.SensorNotTrusted(SensorProblem(SensorKind.valueOf(sensor), SensorFault.valueOf(fault)))
+        }.getOrNull()
+        "STORM_EXPECTED" -> ReasonOutcome.StormExpected
         else -> null // unknown code from a newer schema: skipped rather than guessed
     }
 
@@ -244,7 +259,8 @@ object AuditMapper {
         RecommendationOutcome.PlanIrrigationSoon, RecommendationOutcome.MonitorTemperature,
         RecommendationOutcome.ReviewCropHealthModerate, RecommendationOutcome.HealthyRange,
         RecommendationOutcome.NotEnoughData, RecommendationOutcome.TreatPestDetected,
-        RecommendationOutcome.MonitorPestRisk,
+        RecommendationOutcome.MonitorPestRisk, RecommendationOutcome.SkipIrrigationRain,
+        RecommendationOutcome.NoIrrigationNeeded,
     ).associateBy { it.toString() }
 
     private val TIMINGS: Map<String, TimingOutcome> = listOf(

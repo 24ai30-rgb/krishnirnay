@@ -1,5 +1,9 @@
 package com.krishinirnay.core.data.model
 
+import com.krishinirnay.core.waterbalance.PastDay
+import java.time.Instant
+import java.time.LocalDateTime
+
 /** One day (or today) of forecast — condition is a coarse enum so the UI can pick one icon per value. */
 enum class WeatherCondition {
     SUNNY,
@@ -16,6 +20,16 @@ data class DayForecast(
     val lowC: Int,
     val rainChancePct: Int? = null,
     val rainfallMm: Float? = null,
+)
+
+/** One coming hour, for the spray window and the storm warning. [time] is the farm's local time. */
+data class HourForecast(
+    val time: LocalDateTime,
+    val windKph: Float,
+    val humidityPct: Float,
+    val rainChancePct: Int?,
+    val rainMm: Float?,
+    val storm: Boolean,
 )
 
 /**
@@ -43,4 +57,12 @@ data class WeatherState(
     val daily: List<DayForecast>,
     val rainfallMm: Float? = null,
     val status: DataSourceStatus = DataSourceStatus.MOCK,
+    /** The last finished days, oldest first — what the no-sensor water balance runs on. */
+    val recentDays: List<PastDay> = emptyList(),
+    val nextHours: List<HourForecast> = emptyList(),
+    val latitude: Double? = null,
+    /** Who measured or forecast this, shown to the farmer (e.g. "open-meteo.com"). */
+    val source: String? = null,
+    /** When this was fetched; null for readings saved by older app versions and for the demo. */
+    val fetchedAt: Instant? = null,
 )

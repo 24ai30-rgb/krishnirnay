@@ -20,6 +20,11 @@ import com.krishinirnay.core.decision.DecisionEngine
 import com.krishinirnay.core.decision.RecommendationOutcome
 import com.krishinirnay.core.mock.NarrativeEngine
 import com.krishinirnay.core.mock.SensorScenario
+import com.krishinirnay.core.data.composite.plusMeasured
+import com.krishinirnay.core.sensor.ChannelState
+import com.krishinirnay.core.sensor.SensorFault
+import com.krishinirnay.core.sensor.SensorHealthState
+import com.krishinirnay.core.sensor.SensorKind
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -96,6 +101,7 @@ class MockFieldStateRepositoryImpl @Inject constructor(
             diseaseResult = result,
             pestResult = current.pestResult,
             deviceOnline = current.deviceStatus.isOnline,
+            sensorProblems = current.sensorProblems,
         )
         val next = current.copy(diseaseResult = result, decision = decision)
         _fieldState.value = next
@@ -110,6 +116,7 @@ class MockFieldStateRepositoryImpl @Inject constructor(
             diseaseResult = current.diseaseResult,
             pestResult = result,
             deviceOnline = current.deviceStatus.isOnline,
+            sensorProblems = current.sensorProblems,
         )
         val next = current.copy(pestResult = result, decision = decision)
         _fieldState.value = next
@@ -119,16 +126,32 @@ class MockFieldStateRepositoryImpl @Inject constructor(
     override fun triggerIrrigation() = narrativeEngine.triggerIrrigation()
     override fun triggerDeviceDisconnect() = narrativeEngine.triggerDeviceDisconnect()
     override fun triggerDeviceReconnect() = narrativeEngine.triggerDeviceReconnect()
-    override fun applySensorScenario(scenario: SensorScenario) = narrativeEngine.applyScenario(scenario)
+    override fun applySensorScenario(scenario: SensorScenario) {
+        val now = Instant.now()
+        fieldDecisionResolver.restartMockSensor(from = now)
+        narrativeEngine.applyScenario(scenario, now)
+    }
 
-    private fun updateFieldState(sensors: SensorReading, online: Boolean) {
+    override fun simulateSensorFault(fault: SensorFault) {
+        val now = Instant.now()
+        val value = narrativeEngine.trueMoisture
+        // "Stuck for hours" can't be waited for in a demo: pretend the same value was seen since this morning.
+        val since = if (fault == SensorFault.STUCK) now.toEpochMilli() - 13 * HOUR else now.toEpochMilli() - 5_000
+        val soil = ChannelState(value, sinceMillis = since, looks = 13, lastLookMillis = since, lastSampleMillis = now.toEpochMilli() - 5_000)
+        fieldDecisionResolver.restartMockSensor(SensorHealthState(mapOf(SensorKind.SOIL_MOISTURE to soil)), from = now)
+        narrativeEngine.simulateFault(fault, now)
+    }
+
+    private suspend fun updateFieldState(raw: SensorReading, online: Boolean) {
         val previous = _fieldState.value
+        val (sensors, problems) = fieldDecisionResolver.check(AppMode.MOCK, raw, lastSeenAt = raw.timestamp)
         val decision = fieldDecisionResolver.evaluate(
             sensors = sensors,
             modelOutput = null, // Model 1 wiring lands with AI Insights/What-If
             diseaseResult = previous.diseaseResult,
             pestResult = previous.pestResult,
             deviceOnline = online,
+            sensorProblems = problems,
         )
 
         val next = FieldState(
@@ -138,8 +161,9 @@ class MockFieldStateRepositoryImpl @Inject constructor(
             decision = decision,
             diseaseResult = previous.diseaseResult,
             pestResult = previous.pestResult,
-            history = (previous.history + sensors).takeLast(HISTORY_LIMIT),
+            history = previous.history.plusMeasured(sensors, HISTORY_LIMIT),
             dataSource = AppMode.MOCK,
+            sensorProblems = problems,
         )
 
         _fieldState.value = next
@@ -183,5 +207,6 @@ class MockFieldStateRepositoryImpl @Inject constructor(
     private companion object {
         const val MOCK_FIELD_ID = "mock-field-1"
         const val HISTORY_LIMIT = 100
+        const val HOUR = 60 * 60 * 1000L
     }
 }

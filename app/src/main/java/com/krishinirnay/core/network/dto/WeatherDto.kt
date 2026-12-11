@@ -21,6 +21,22 @@ data class WeatherResponseDto(
     val rainfall_mm: Float? = null,
     val daily: List<DailyForecastDto> = emptyList(),
     val source: String,
+    val recent_days: List<PastDayDto> = emptyList(),
+    val next_hours: List<HourForecastDto> = emptyList(),
+    val latitude: Double? = null,
+)
+
+@Serializable
+data class PastDayDto(val date: String, val high_c: Float, val low_c: Float, val rainfall_mm: Float)
+
+@Serializable
+data class HourForecastDto(
+    val time: String,
+    val wind_kph: Float,
+    val humidity_pct: Float,
+    val rain_chance_pct: Int? = null,
+    val rainfall_mm: Float? = null,
+    val storm: Boolean = false,
 )
 
 @Serializable

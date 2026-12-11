@@ -1,6 +1,7 @@
 package com.krishinirnay.core.decision
 
 import com.krishinirnay.core.data.model.RiskLevel
+import com.krishinirnay.core.sensor.SensorProblem
 
 /**
  * Structured, language-agnostic recommendation produced by [DecisionEngine] —
@@ -21,6 +22,12 @@ sealed interface RecommendationOutcome {
     // Pest Detection integration (Phase 2.9)
     data object TreatPestDetected : RecommendationOutcome
     data object MonitorPestRisk : RecommendationOutcome
+
+    /** The soil is getting dry, but rain is expected soon: wait for it. */
+    data object SkipIrrigationRain : RecommendationOutcome
+
+    /** Enough water in the soil; temperature is not known, so nothing is claimed about heat. */
+    data object NoIrrigationNeeded : RecommendationOutcome
 }
 
 /**
@@ -39,6 +46,36 @@ sealed interface ReasonOutcome {
     data object PestNotAssessed : ReasonOutcome
     data class PestAssessed(val pestName: String?, val risk: RiskLevel) : ReasonOutcome
     data object RainExpectedSoon : ReasonOutcome
+
+    /** Moisture worked out from weather, soil and crop instead of measured. */
+    data class EstimatedMoisture(val pct: Float, val risk: RiskLevel) : ReasonOutcome
+
+    /** Neither a trusted sensor value nor enough facts for an estimate. */
+    data object MoistureNotKnown : ReasonOutcome
+
+    /** This sensor value was left out because it can't be right. */
+    data class SensorNotTrusted(val problem: SensorProblem) : ReasonOutcome
+
+    /** Thunderstorm in the forecast: stay out of the field. */
+    data object StormExpected : ReasonOutcome
+}
+
+/** What to do about water, as one plain word. Derived from the same risks as [RecommendationOutcome], never separately. */
+enum class IrrigationAction {
+    /** The soil is critically dry: water now. */
+    IRRIGATE,
+
+    /** Getting dry: water within a day. */
+    PLAN,
+
+    /** The soil still has enough water. */
+    SKIP,
+
+    /** Getting dry, but rain is expected soon. */
+    SKIP_RAIN,
+
+    /** Moisture is not known. */
+    UNKNOWN,
 }
 
 /**

@@ -10,6 +10,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Real, persisted FeedbackRepository — same restore-on-init pattern as
@@ -28,6 +30,8 @@ class FeedbackRepositoryImpl @Inject constructor(
     private val _entries = MutableStateFlow<List<FeedbackEntry>>(emptyList())
     override val entries: StateFlow<List<FeedbackEntry>> = _entries.asStateFlow()
 
+    private val mutex = Mutex()
+
     private val initialLoad = scope.async {
         val loaded = store.load()
         _entries.value = loaded
@@ -35,8 +39,11 @@ class FeedbackRepositoryImpl @Inject constructor(
 
     override suspend fun record(entry: FeedbackEntry) {
         initialLoad.await()
-        val updated = _entries.value + entry
-        _entries.value = updated
-        store.save(updated)
+        // One writer at a time: two records made together would otherwise both build on the same list and lose one.
+        mutex.withLock {
+            val updated = _entries.value + entry
+            _entries.value = updated
+            store.save(updated)
+        }
     }
 }

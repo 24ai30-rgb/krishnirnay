@@ -110,7 +110,7 @@ class AuditMapperTest {
         assertEquals(state.decision.recommendation.toString(), e.decision.recommendation)
         assertEquals("HIGH", e.decision.overallRisk)
         assertTrue("WATER_STRESS_FROM_MOISTURE_HIGH" in e.decision.triggeredRules)
-        assertEquals("rules-v1", e.decision.engineVersion)
+        assertEquals("rules-v2", e.decision.engineVersion)
         assertEquals("General/General", e.decision.ruleSetLabel)
         // The scan's own confidence and model version are copied, never recomputed or invented.
         assertEquals(0.87f, e.modelOutputs.disease!!.confidence, 0f)

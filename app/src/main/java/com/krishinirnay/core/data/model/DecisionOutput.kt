@@ -1,5 +1,7 @@
 package com.krishinirnay.core.data.model
 
+import com.krishinirnay.core.decision.IrrigationAction
+
 import com.krishinirnay.core.decision.BenefitOutcome
 import com.krishinirnay.core.decision.MarketInsight
 import com.krishinirnay.core.decision.RecommendationOutcome
@@ -46,4 +48,8 @@ data class DecisionOutput(
     /** `"<region>/<crop>"` of the [com.krishinirnay.core.decision.region.RegionCropRuleSet] used. */
     val ruleSetLabel: String = "",
     val engineVersion: String = "",
+    /** What to do about water today — the only thing pump AUTO mode and the savings tracker listen to. */
+    val irrigationAction: IrrigationAction = IrrigationAction.UNKNOWN,
+    /** Same advice on the same day keeps the same id, so feedback, pump runs and the diary can point at it. */
+    val decisionId: String = "",
 )

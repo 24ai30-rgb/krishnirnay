@@ -1,6 +1,7 @@
 package com.krishinirnay.data
 
 import com.krishinirnay.core.common.DispatcherProvider
+import com.krishinirnay.core.data.composite.CheckedReading
 import com.krishinirnay.core.data.composite.FieldDecisionResolver
 import com.krishinirnay.core.data.local.FieldStateCache
 import com.krishinirnay.core.data.mock.MockFieldStateRepositoryImpl
@@ -70,6 +71,7 @@ class MockFieldStateRepositoryImplTest {
         coEvery { fieldStateCache.load(any()) } returns null
         coEvery { fieldStateCache.save(any()) } returns Unit
         every { settingsRepository.appMode } returns MutableStateFlow(AppMode.MOCK)
+        coEvery { fieldDecisionResolver.check(any(), any(), any(), any()) } answers { CheckedReading(secondArg(), emptyList()) }
         every { fieldDecisionResolver.evaluate(any(), any(), any(), any(), any()) } returns distinctiveDecision()
 
         val repo = MockFieldStateRepositoryImpl(

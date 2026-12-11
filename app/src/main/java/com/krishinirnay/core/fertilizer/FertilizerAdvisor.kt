@@ -1,5 +1,6 @@
 package com.krishinirnay.core.fertilizer
 
+import com.krishinirnay.core.crop.Crop
 import com.krishinirnay.core.decision.RainOutlook
 import com.krishinirnay.core.decision.TimingOutcome
 
@@ -17,7 +18,8 @@ import com.krishinirnay.core.decision.TimingOutcome
  */
 object FertilizerAdvisor {
 
-    // Generic "low" thresholds for available soil N/P/K in ppm — indicative only.
+    // TODO(source): these three limits and the kg/acre ranges in [recommend] came with the first version of the app
+    // and no source is known for them. They only apply to farms with an NPK sensor. Check them with a KVK.
     const val NITROGEN_LOW_BELOW_PPM = 40f
     const val PHOSPHORUS_LOW_BELOW_PPM = 10f
     const val POTASSIUM_LOW_BELOW_PPM = 100f
@@ -29,9 +31,7 @@ object FertilizerAdvisor {
             if (input.potassiumPpm == null) add("potassium")
         }
 
-        if (missing.size == 3) {
-            return FertilizerRecommendation.InsufficientData(missing)
-        }
+        if (missing.size == 3) return withoutSensor(input, missing)
 
         // Checked in N -> P -> K order — a deterministic, standard agronomy
         // convention, not a claim that nitrogen is always the priority nutrient.
@@ -44,6 +44,28 @@ object FertilizerAdvisor {
             phosphorusLow -> recommended(NutrientDeficiency.PHOSPHORUS, FertilizerType.DAP, 15..25, input.rainOutlook)
             potassiumLow -> recommended(NutrientDeficiency.POTASSIUM, FertilizerType.MOP, 10..20, input.rainOutlook)
             else -> FertilizerRecommendation.NoActionNeeded
+        }
+    }
+
+    /** No NPK sensor (almost every farm): the Soil Health Card first, then the general dose of the crop. */
+    private fun withoutSensor(input: FertilizerInput, missing: List<String>): FertilizerRecommendation {
+        val crop = Crop.from(input.crop)
+        val doses = crop?.let { FertilizerTable.rowsFor(input.doseTable, it, input.irrigationMethod) }.orEmpty()
+        val card = input.soilCard
+        return when {
+            card != null && card.hasNutrients -> FertilizerRecommendation.FromCard(
+                ratings = buildMap {
+                    card.nitrogenKgHa?.let { put(NutrientDeficiency.NITROGEN, SoilRatings.nitrogen(it)) }
+                    card.phosphorusKgHa?.let { put(NutrientDeficiency.PHOSPHORUS, SoilRatings.phosphorus(it)) }
+                    card.potassiumKgHa?.let { put(NutrientDeficiency.POTASSIUM, SoilRatings.potassium(it)) }
+                },
+                testedOn = card.testedOn,
+                cardIsOld = card.isOld(input.today),
+                doses = doses,
+            )
+            doses.isNotEmpty() -> FertilizerRecommendation.General(doses)
+            input.doseTable.isEmpty() -> FertilizerRecommendation.InsufficientData(missing)
+            else -> FertilizerRecommendation.NotAvailableForCrop(input.crop?.ifBlank { null })
         }
     }
 

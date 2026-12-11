@@ -26,6 +26,8 @@ fun AppStrings.textFor(outcome: RecommendationOutcome): String = when (outcome) 
     RecommendationOutcome.NotEnoughData -> recommendationNotEnoughData
     RecommendationOutcome.TreatPestDetected -> recommendationTreatPestDetected
     RecommendationOutcome.MonitorPestRisk -> recommendationMonitorPestRisk
+    RecommendationOutcome.SkipIrrigationRain -> recommendationSkipIrrigationRain
+    RecommendationOutcome.NoIrrigationNeeded -> recommendationNoIrrigationNeeded
 }
 
 fun AppStrings.textFor(reason: ReasonOutcome): String = when (reason) {
@@ -54,6 +56,10 @@ fun AppStrings.textFor(reason: ReasonOutcome): String = when (reason) {
         nameFor(reason.risk),
     )
     ReasonOutcome.RainExpectedSoon -> reasonRainExpectedSoon
+    is ReasonOutcome.EstimatedMoisture -> String.format(reasonEstimatedMoistureTemplate, reason.pct, nameFor(reason.risk))
+    ReasonOutcome.MoistureNotKnown -> reasonMoistureNotKnown
+    is ReasonOutcome.SensorNotTrusted -> sensorProblemText(reason.problem)
+    ReasonOutcome.StormExpected -> reasonStormExpected
 }
 
 fun AppStrings.textFor(timing: TimingOutcome): String = when (timing) {

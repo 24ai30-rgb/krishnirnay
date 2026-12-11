@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.dataSourceEstimated
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
 
 /**
@@ -35,6 +36,7 @@ fun StatusBadge(status: DataSourceStatus, modifier: Modifier = Modifier) {
     val (dotColor, label) = when (status) {
         DataSourceStatus.LIVE -> colors.riskLow to strings.dataSourceLive
         DataSourceStatus.CACHED -> colors.accent to strings.dataSourceCached
+        DataSourceStatus.ESTIMATED -> colors.riskMedium to strings.dataSourceEstimated
         DataSourceStatus.MOCK -> colors.info to strings.dataSourceMock
         DataSourceStatus.LOADING -> colors.riskUnknown to strings.dataSourceLoading
         DataSourceStatus.NO_DATA -> colors.riskUnknown to strings.dataSourceNoData
@@ -58,6 +60,7 @@ fun StatusBadge(status: DataSourceStatus, modifier: Modifier = Modifier) {
 fun dataSourceColor(status: DataSourceStatus): Color = when (status) {
     DataSourceStatus.LIVE -> KrishiTheme.colors.riskLow
     DataSourceStatus.CACHED -> KrishiTheme.colors.accent
+    DataSourceStatus.ESTIMATED -> KrishiTheme.colors.riskMedium
     DataSourceStatus.MOCK -> KrishiTheme.colors.info
     DataSourceStatus.LOADING, DataSourceStatus.NO_DATA -> KrishiTheme.colors.riskUnknown
     DataSourceStatus.UNAVAILABLE -> KrishiTheme.colors.riskUnknown
@@ -69,6 +72,7 @@ fun dataSourceLabel(status: DataSourceStatus): String {
     return when (status) {
         DataSourceStatus.LIVE -> strings.dataSourceLive
         DataSourceStatus.CACHED -> strings.dataSourceCached
+        DataSourceStatus.ESTIMATED -> strings.dataSourceEstimated
         DataSourceStatus.MOCK -> strings.dataSourceMock
         DataSourceStatus.LOADING -> strings.dataSourceLoading
         DataSourceStatus.NO_DATA -> strings.dataSourceNoData

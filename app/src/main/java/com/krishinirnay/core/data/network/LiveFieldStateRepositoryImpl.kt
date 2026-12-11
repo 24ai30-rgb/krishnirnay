@@ -11,6 +11,8 @@ import com.krishinirnay.core.data.model.FieldState
 import com.krishinirnay.core.data.model.PestResult
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.model.SensorReading
+import com.krishinirnay.core.data.composite.plusMeasured
+import com.krishinirnay.core.data.model.MoistureSource
 import com.krishinirnay.core.data.model.SyncStatus
 import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.SettingsRepository
@@ -40,6 +42,9 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
 
     override val fieldState: StateFlow<FieldState> =
         _fieldState.asStateFlow()
+
+    /** The last reading exactly as the device sent it, so that it can be judged again when its age changes. */
+    private var lastRaw: SensorReading? = null
 
     private val _syncStatus = MutableStateFlow(
         SyncStatus(
@@ -91,6 +96,7 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
             diseaseResult = result,
             pestResult = current.pestResult,
             deviceOnline = current.deviceStatus.isOnline,
+            sensorProblems = current.sensorProblems,
         )
 
         val next = current.copy(
@@ -113,6 +119,7 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
             diseaseResult = current.diseaseResult,
             pestResult = result,
             deviceOnline = current.deviceStatus.isOnline,
+            sensorProblems = current.sensorProblems,
         )
 
         val next = current.copy(
@@ -146,7 +153,7 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
 
             val timestamp = parseTimestamp(data.timestamp)
 
-            val sensors = SensorReading(
+            val raw = SensorReading(
                 soilMoisturePct = data.soil_moisture,
                 temperatureC = data.temperature,
                 humidityPct = data.humidity,
@@ -154,6 +161,7 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
             )
 
             val previous = _fieldState.value
+            val (sensors, problems) = fieldDecisionResolver.check(AppMode.LIVE, raw, lastSeenAt = timestamp)
 
             val decision = fieldDecisionResolver.evaluate(
                 sensors = sensors,
@@ -161,6 +169,7 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
                 diseaseResult = previous.diseaseResult,
                 pestResult = previous.pestResult,
                 deviceOnline = true,
+                sensorProblems = problems,
             )
 
             val next = FieldState(
@@ -173,12 +182,12 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
                 decision = decision,
                 diseaseResult = previous.diseaseResult,
                 pestResult = previous.pestResult,
-                history = (
-                    previous.history + sensors
-                ).takeLast(HISTORY_LIMIT),
+                history = previous.history.plusMeasured(sensors, HISTORY_LIMIT),
                 dataSource = AppMode.LIVE,
+                sensorProblems = problems,
             )
 
+            lastRaw = raw
             _fieldState.value = next
 
             _syncStatus.value = SyncStatus(
@@ -230,10 +239,30 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
                 source = AppMode.LIVE,
             )
 
-            _fieldState.value = current.copy(
+            // No device, or not for a long time: decide again without it, from the estimate when there is one.
+            val (sensors, problems) = fieldDecisionResolver.check(
+                AppMode.LIVE,
+                lastRaw ?: current.sensors,
+                lastSeenAt = current.deviceStatus.lastSeenAt,
+            )
+            val next = current.copy(
+                sensors = sensors,
+                sensorProblems = problems,
                 deviceStatus = current.deviceStatus.copy(isOnline = false),
+                decision = fieldDecisionResolver.evaluate(
+                    sensors = sensors,
+                    modelOutput = null,
+                    diseaseResult = current.diseaseResult,
+                    pestResult = current.pestResult,
+                    deviceOnline = false,
+                    sensorProblems = problems,
+                ),
                 dataSource = AppMode.LIVE,
             )
+            if (next != current) {
+                _fieldState.value = next
+                fieldStateCache.save(next)
+            }
         }
     }
 
@@ -263,6 +292,7 @@ class LiveFieldStateRepositoryImpl @Inject constructor(
             temperatureC = null,
             humidityPct = null,
             timestamp = now,
+            moistureSource = MoistureSource.NONE,
         )
 
         val decision = DecisionOutput(

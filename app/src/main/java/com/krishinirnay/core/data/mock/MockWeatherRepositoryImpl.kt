@@ -1,6 +1,10 @@
 package com.krishinirnay.core.data.mock
 
 import com.krishinirnay.core.data.model.DayForecast
+import com.krishinirnay.core.data.model.HourForecast
+import com.krishinirnay.core.waterbalance.PastDay
+import java.time.LocalDate
+import java.time.LocalDateTime
 import com.krishinirnay.core.data.model.WeatherCondition
 import com.krishinirnay.core.data.model.WeatherState
 import com.krishinirnay.core.data.repository.WeatherRepository
@@ -32,9 +36,22 @@ class MockWeatherRepositoryImpl @Inject constructor() : WeatherRepository {
                 DayForecast("Mon", WeatherCondition.SUNNY, highC = 32, lowC = 25),
                 DayForecast("Tue", WeatherCondition.SUNNY, highC = 33, lowC = 25),
             ),
+            recentDays = demoPastDays(LocalDate.now()),
+            nextHours = demoHours(LocalDateTime.now()),
+            latitude = 16.7, // Kolhapur
+            source = "demo",
         ),
     )
     override val weather: StateFlow<WeatherState> = _weather.asStateFlow()
 
     override suspend fun refresh() = Unit
+}
+
+/** Three days of heavy rain, then nine dry ones — enough for the no-sensor estimate to show something. Demo data. */
+private fun demoPastDays(today: LocalDate): List<PastDay> = (30L downTo 1L).map { ago ->
+    PastDay(today.minusDays(ago), highC = 31f, lowC = 22f, rainMm = if (ago in 10L..12L) 60f else 0f)
+}
+
+private fun demoHours(now: LocalDateTime): List<HourForecast> = (0L..23L).map { i ->
+    HourForecast(now.withMinute(0).withSecond(0).withNano(0).plusHours(i), windKph = 8f, humidityPct = 60f, rainChancePct = 10, rainMm = 0f, storm = false)
 }

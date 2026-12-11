@@ -1,6 +1,11 @@
 package com.krishinirnay.data
 
 import com.krishinirnay.core.data.composite.FieldDecisionResolver
+import com.krishinirnay.core.data.local.FarmStores
+import com.krishinirnay.core.fertilizer.FertilizerDoses
+import com.krishinirnay.testutil.InMemoryDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.DiseaseResult
 import com.krishinirnay.core.data.model.FarmLocation
@@ -108,7 +113,13 @@ class FieldDecisionResolverTest {
         every { weatherRepository.weather } returns MutableStateFlow(weather)
         val marketRepository = mockk<MarketRepository>()
         every { marketRepository.market } returns MutableStateFlow(market)
-        return FieldDecisionResolver(profileRepository, weatherRepository, marketRepository)
+        return FieldDecisionResolver(
+            profileRepository,
+            weatherRepository,
+            marketRepository,
+            FarmStores(InMemoryDataStore(), CoroutineScope(UnconfinedTestDispatcher())),
+            mockk<FertilizerDoses> { every { rows } returns emptyList() },
+        )
     }
 
     @Test

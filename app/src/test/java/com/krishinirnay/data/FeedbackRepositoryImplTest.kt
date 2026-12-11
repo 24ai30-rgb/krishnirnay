@@ -6,10 +6,18 @@ import com.krishinirnay.core.data.local.FeedbackStore
 import com.krishinirnay.core.data.model.FeedbackAction
 import com.krishinirnay.core.data.model.FeedbackEntry
 import com.krishinirnay.core.data.model.FeedbackResult
+import com.krishinirnay.testutil.InMemoryDataStore
 import java.io.File
 import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,16 +39,8 @@ private fun entry(action: FeedbackAction, result: FeedbackResult? = null, notes:
  * `UnconfinedTestDispatcher` can't deterministically resolve before the test
  * body's very next line runs.
  *
- * Note: `FeedbackRepositoryImpl.record()` explicitly awaits its initial load
- * before mutating state, specifically so a record() call made immediately
- * after construction can never be clobbered by that load completing late.
- * A dedicated test reproducing that exact race (mocking FeedbackStore with a
- * delayed load under StandardTestDispatcher) was attempted but abandoned:
- * this environment's MockK/ByteBuddy version doesn't support this JVM
- * (Java 25 vs Byte Buddy's Java 23 ceiling — confirmed via captured
- * system-err, not a bug in this code), so mocking a concrete class inside a
- * coroutine delay produced unreliable results unrelated to the logic under
- * test. The fix is retained; verification here is via code review.
+ * The two race tests at the end use [InMemoryDataStore] instead: a hand-written DataStore whose first
+ * read can be held back, so the "record() before the load finished" race happens on every run.
  */
 class FeedbackRepositoryImplTest {
 
@@ -103,5 +103,37 @@ class FeedbackRepositoryImplTest {
 
         assertEquals(2, repo.entries.value.size)
         assertTrue(repo.entries.value.map { it.id }.containsAll(listOf("id-1", "id-2")))
+    }
+
+    @Test
+    fun `a record made before the first load finished is kept, and so is the older history`() = runTest {
+        val firstRead = CompletableDeferred<Unit>()
+        val dataStore = InMemoryDataStore(firstRead)
+        // An older entry is already on disk.
+        FeedbackStore(dataStore).save(listOf(entry(FeedbackAction.NO).copy(id = "old")))
+
+        val repo = FeedbackRepositoryImpl(backgroundScope, FeedbackStore(dataStore))
+        val recording = launch { repo.record(entry(FeedbackAction.YES).copy(id = "new")) }
+        runCurrent()
+        assertEquals("nothing may be written before the old history is known", emptyList<FeedbackEntry>(), repo.entries.value)
+
+        firstRead.complete(Unit)
+        recording.join()
+
+        assertEquals(listOf("old", "new"), repo.entries.value.map { it.id })
+        assertEquals(listOf("old", "new"), FeedbackStore(dataStore).load().map { it.id })
+    }
+
+    @Test
+    fun `records from many threads at once are all kept`() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default)
+        val store = FeedbackStore(InMemoryDataStore())
+        val repo = FeedbackRepositoryImpl(scope, store)
+
+        (1..200).map { n -> scope.launch { repo.record(entry(FeedbackAction.YES).copy(id = "id-$n")) } }.joinAll()
+
+        assertEquals(200, repo.entries.value.size)
+        assertEquals(200, store.load().size)
+        scope.cancel()
     }
 }

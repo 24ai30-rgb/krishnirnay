@@ -92,6 +92,8 @@ data class AuditDecision(
     val triggeredRules: List<String> = emptyList(),
     val ruleSetLabel: String = "",
     val engineVersion: String = "",
+    /** [com.krishinirnay.core.data.model.DecisionOutput.decisionId]; empty in records made before it existed. */
+    val decisionId: String = "",
 )
 
 /** Structured form of a [com.krishinirnay.core.decision.ReasonOutcome], so the UI can localise it with existing strings. */

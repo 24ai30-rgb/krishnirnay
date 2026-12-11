@@ -11,7 +11,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
+from app.services.open_meteo import OpenMeteoError
 from app.services.weather_provider import WeatherProviderError, _condition_for, get_weather
+
+
+@pytest.fixture(autouse=True)
+def _open_meteo_down(monkeypatch):
+    """These tests are about WeatherAPI.com alone; the fallback has its own file (test_open_meteo.py)."""
+    down = AsyncMock(side_effect=OpenMeteoError("down"))
+    monkeypatch.setattr("app.services.open_meteo.fetch", down)
+    monkeypatch.setattr("app.services.open_meteo.locate", down)
 
 
 def _response(status_code: int, json_body: dict) -> MagicMock:

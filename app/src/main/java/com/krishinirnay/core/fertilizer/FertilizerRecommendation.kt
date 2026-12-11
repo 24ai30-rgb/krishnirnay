@@ -1,5 +1,6 @@
 package com.krishinirnay.core.fertilizer
 
+import java.time.LocalDate
 import com.krishinirnay.core.decision.TimingOutcome
 
 enum class NutrientDeficiency { NITROGEN, PHOSPHORUS, POTASSIUM }
@@ -30,6 +31,23 @@ sealed interface FertilizerRecommendation {
     ) : FertilizerRecommendation
 
     data object NoActionNeeded : FertilizerRecommendation
+
+    /** No soil test: the published general dose for this crop, every row with its source. */
+    data class General(val doses: List<FertilizerDose>) : FertilizerRecommendation
+
+    /**
+     * From the farmer's Soil Health Card: which nutrient is low, medium or high. [doses] is still the general dose —
+     * no source was found for how much to add or take away per rating, so the app does not change the amount itself.
+     */
+    data class FromCard(
+        val ratings: Map<NutrientDeficiency, Rating>,
+        val testedOn: LocalDate?,
+        val cardIsOld: Boolean,
+        val doses: List<FertilizerDose>,
+    ) : FertilizerRecommendation
+
+    /** The table has no cited dose for this crop yet. [crop] is what the farmer typed. */
+    data class NotAvailableForCrop(val crop: String?) : FertilizerRecommendation
 
     data class InsufficientData(val missingFields: List<String>) : FertilizerRecommendation
 }

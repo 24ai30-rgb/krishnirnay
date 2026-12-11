@@ -1,0 +1,52 @@
+package com.krishinirnay.core.data.local
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import com.krishinirnay.core.common.ApplicationScope
+import com.krishinirnay.core.fertilizer.SoilHealthCard
+import com.krishinirnay.core.sensor.SensorHealthState
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+
+/**
+ * Everything the app saves on the phone beyond the profile, feedback and audit stores — one line each, so what is
+ * kept is easy to see (and to list on the privacy screen). "Delete my data" clears the whole DataStore file.
+ */
+@Singleton
+class FarmStores @Inject constructor(
+    private val dataStore: DataStore<Preferences>,
+    @ApplicationScope private val scope: CoroutineScope,
+) {
+    private fun <T> store(name: String, serializer: KSerializer<T>, default: T) =
+        JsonStore(dataStore, scope, name, serializer, default)
+
+    val sensorHealth = store("sensor_health_v1", SensorHealthState.serializer(), SensorHealthState())
+    val settings = store("farm_settings_v1", FarmSettings.serializer(), FarmSettings())
+    val soilCard = store("soil_card_v1", SoilHealthCard.serializer(), SoilHealthCard())
+
+    /** Newest last. Real and demo waterings are kept apart by [WateringRecord.demo]. */
+    val waterings = store("waterings_v1", ListSerializer(WateringRecord.serializer()), emptyList())
+}
+
+/** What the farmer tells the app about their pump and watering habit. Everything can stay empty. */
+@Serializable
+data class FarmSettings(
+    val pumpHp: Float? = null,
+    val flowLitresPerHour: Float? = null,
+    val irrigationEveryDays: Int? = null,
+    val hoursPerIrrigation: Float? = null,
+    /** The farmer's own electricity price. Never filled in by the app: it differs by state and connection. */
+    val tariffRsPerKwh: Float? = null,
+    /** Savings are counted from the day these values were saved, never backwards. */
+    val savedAtMillis: Long? = null,
+    /** Optional AgriStack Farmer ID. */
+    val farmerId: String = "",
+)
+
+/** One watering of the field: by the pump, or because the farmer tapped "I watered today". */
+@Serializable
+data class WateringRecord(val atMillis: Long, val litres: Float? = null, val demo: Boolean = false)

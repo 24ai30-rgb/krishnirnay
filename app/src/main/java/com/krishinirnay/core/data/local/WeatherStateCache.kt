@@ -6,6 +6,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.DayForecast
+import com.krishinirnay.core.data.model.HourForecast
+import com.krishinirnay.core.waterbalance.PastDay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
 import com.krishinirnay.core.data.model.WeatherCondition
 import com.krishinirnay.core.data.model.WeatherState
 import javax.inject.Inject
@@ -49,6 +54,21 @@ private data class CachedDayForecastDto(
     val condition: String,
     val highC: Int,
     val lowC: Int,
+    val rainChancePct: Int? = null,
+    val rainfallMm: Float? = null,
+)
+
+@Serializable
+private data class CachedPastDayDto(val date: String, val highC: Float, val lowC: Float, val rainMm: Float)
+
+@Serializable
+private data class CachedHourDto(
+    val time: String,
+    val windKph: Float,
+    val humidityPct: Float,
+    val rainChancePct: Int?,
+    val rainMm: Float?,
+    val storm: Boolean,
 )
 
 @Serializable
@@ -62,6 +82,11 @@ private data class CachedWeatherDto(
     val rainInHoursLabel: String,
     val daily: List<CachedDayForecastDto>,
     val rainfallMm: Float?,
+    val recentDays: List<CachedPastDayDto> = emptyList(),
+    val nextHours: List<CachedHourDto> = emptyList(),
+    val latitude: Double? = null,
+    val source: String? = null,
+    val fetchedAtMillis: Long? = null,
 )
 
 private fun conditionFromOrDefault(name: String): WeatherCondition =
@@ -75,8 +100,13 @@ private fun WeatherState.toDto() = CachedWeatherDto(
     humidityPct = humidityPct,
     rainChancePct = rainChancePct,
     rainInHoursLabel = rainInHoursLabel,
-    daily = daily.map { CachedDayForecastDto(it.dayLabel, it.condition.name, it.highC, it.lowC) },
+    daily = daily.map { CachedDayForecastDto(it.dayLabel, it.condition.name, it.highC, it.lowC, it.rainChancePct, it.rainfallMm) },
     rainfallMm = rainfallMm,
+    recentDays = recentDays.map { CachedPastDayDto(it.date.toString(), it.highC, it.lowC, it.rainMm) },
+    nextHours = nextHours.map { CachedHourDto(it.time.toString(), it.windKph, it.humidityPct, it.rainChancePct, it.rainMm, it.storm) },
+    latitude = latitude,
+    source = source,
+    fetchedAtMillis = fetchedAt?.toEpochMilli(),
 )
 
 private fun CachedWeatherDto.toDomain() = WeatherState(
@@ -87,7 +117,14 @@ private fun CachedWeatherDto.toDomain() = WeatherState(
     humidityPct = humidityPct,
     rainChancePct = rainChancePct,
     rainInHoursLabel = rainInHoursLabel,
-    daily = daily.map { DayForecast(it.dayLabel, conditionFromOrDefault(it.condition), it.highC, it.lowC) },
+    daily = daily.map { DayForecast(it.dayLabel, conditionFromOrDefault(it.condition), it.highC, it.lowC, it.rainChancePct, it.rainfallMm) },
     rainfallMm = rainfallMm,
+    recentDays = recentDays.map { PastDay(LocalDate.parse(it.date), it.highC, it.lowC, it.rainMm) },
+    nextHours = nextHours.map {
+        HourForecast(LocalDateTime.parse(it.time), it.windKph, it.humidityPct, it.rainChancePct, it.rainMm, it.storm)
+    },
+    latitude = latitude,
+    source = source,
+    fetchedAt = fetchedAtMillis?.let(Instant::ofEpochMilli),
     status = DataSourceStatus.CACHED,
 )
