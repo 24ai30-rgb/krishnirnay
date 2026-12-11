@@ -10,8 +10,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.config import get_settings
+from app.core import errors
+from app.core.limits import LimitsMiddleware
 from app.routers import chat, disease, health, irrigation, ivr, local_llm, market, pest, risk_fusion, weather
-from app.services import gemini_proxy, local_llm_service
+from app.services import gemini_proxy, local_llm_service, price_history
+from app.services.market_provider import get_market_price
 
 
 # =========================================================
@@ -368,7 +371,13 @@ async def lifespan(app: FastAPI):
     # Without this the first question after startup (or after Ollama's idle
     # unload) waits ~80s for the model to load. warm_up() never raises.
 
-    warm_up_task = asyncio.create_task(local_llm_service.warm_up())
+    background = [asyncio.create_task(local_llm_service.warm_up())]
+
+    # Daily mandi prices, for "up 6 % this week". Without a data.gov.in key there is nothing to store.
+    if get_settings().data_gov_api_key:
+        background.append(asyncio.create_task(
+            price_history.keep_daily(lambda crop, state: get_market_price(crop, state, asked=False))
+        ))
 
 
     # =====================================================
@@ -433,6 +442,9 @@ async def lifespan(app: FastAPI):
 
         stop_discovery_server()
 
+        for task in background:
+            task.cancel()
+
         # =================================================
         # CLOSE GEMINI
         # =================================================
@@ -453,6 +465,9 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+
+    errors.install(app)
+    app.add_middleware(LimitsMiddleware)
 
 
     # =====================================================

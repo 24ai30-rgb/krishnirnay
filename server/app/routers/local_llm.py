@@ -257,7 +257,7 @@ async def chat(request: LocalLlmChatRequest) -> LocalLlmChatResponse:
 @router.post("/chat/stream")
 async def chat_stream(request: LocalLlmChatRequest) -> StreamingResponse:
     """Newline-delimited JSON events so Android can show tokens as they
-    generate ("Thinking..." -> live text) instead of waiting the full ~20-70s
+    generate ("Thinking..." -> live text) instead of waiting
     for a complete answer (Part 1 — the Local LLM must feel fast).
 
     Each line is one JSON object:

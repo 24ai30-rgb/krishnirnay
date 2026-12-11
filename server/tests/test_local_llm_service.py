@@ -660,3 +660,38 @@ def test_a_tagged_model_name_is_not_satisfied_by_a_different_size_of_the_same_fa
     # a bare name still matches whatever tag is installed
     assert _model_installed("deepseek-r1", ["deepseek-r1:7b"]) is True
     assert _model_installed("deepseek-r1", ["qwen2.5:7b"]) is False
+
+
+def test_a_cold_model_times_out_once_and_then_loads_in_the_background():
+    """Ollama drops a half-loaded model when the caller hangs up: without this every question would time out."""
+    from app.services import local_llm_service as llm
+
+    client = _mock_client(side_effect=httpx.ReadTimeout("loading"))
+
+    async def two_questions_then_wait():
+        for _ in range(2):
+            with pytest.raises(LocalLlmError):
+                await generate("p", model="small")
+        assert list(llm._loading) == ["small"]  # two timeouts, one load
+        client.post.side_effect = None
+        client.post.return_value = _response(200, _chat_body("ok"))
+        assert await llm._loading["small"] is True
+        await asyncio.sleep(0)
+        assert not llm._loading
+
+    with patch("app.services.local_llm_service.httpx.AsyncClient", return_value=client) as made:
+        _run(two_questions_then_wait())
+    assert client.post.call_args.kwargs["json"]["model"] == "small"
+    waits = [c.kwargs["timeout"].read for c in made.call_args_list]
+    assert waits == [10.0, 10.0, 180.0]
+
+
+def test_the_default_model_is_a_small_one(monkeypatch):
+    from app.config import Settings
+    from app.services.local_llm_service import resolve_model_for_language
+
+    for name in ("LOCAL_LLM_MODEL", "LOCAL_LLM_MODEL_HI", "LOCAL_LLM_MODEL_MR"):
+        monkeypatch.delenv(name, raising=False)
+    defaults = Settings(_env_file=None)
+    assert {resolve_model_for_language(defaults, lang) for lang in ("en", "hi", "mr")} == {"qwen2.5:1.5b"}
+    assert defaults.local_llm_read_timeout_seconds == 10.0

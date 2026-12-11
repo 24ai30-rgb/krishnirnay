@@ -17,7 +17,21 @@ class Settings(BaseSettings):
     # ============================================================
 
     # Must match Android SERVER_API_KEY
+    # Not a true secret: it ships inside the APK, where anyone can read it out. It only keeps passers-by
+    # away, so no endpoint behind it may change or reveal anything that matters (see docs/api-contract.md).
     api_key: str = "dev-only-change-me"
+
+    # ============================================================
+    # LIMITS (app/core/limits.py); 0 requests = no limit
+    # ============================================================
+
+    # The pump screen asks 40 times a minute and the ESP32 reports 60 times a minute.
+    requests_per_minute: int = 240
+    # Photo checks and AI chat.
+    heavy_requests_per_minute: int = 20
+    request_timeout_seconds: float = 60.0
+    # How many proxies WE know stand in front of the server (Render: 1). 0 = ignore X-Forwarded-For.
+    trusted_proxy_hops: int = 0
 
     # ============================================================
     # GEMINI
@@ -65,36 +79,25 @@ class Settings(BaseSettings):
     # 127.0.0.1 rather than "localhost" on purpose: localhost can resolve to
     # ::1 first and stall on hosts where Ollama only listens on IPv4.
     local_llm_url: str = "http://127.0.0.1:11434"
-    # English default/fallback model.
-    local_llm_model: str = "deepseek-r1:7b"
+    # Small on purpose (about 1 GB): the app already explains every decision from its own templates in three
+    # languages, so the model only answers free questions and may reword the template. It must do that fast on
+    # an ordinary PC or not at all. Want better wording and have the hardware? Set a bigger one in .env.
+    local_llm_model: str = "qwen2.5:1.5b"
 
-    # Hindi/Marathi (Phase 4) — deepseek-r1:7b was verified to answer in the
-    # right script but incoherently for these two languages (see
-    # LOCAL_LLM_IMPLEMENTATION_REPORT.md), so they use a separate,
-    # Indic-capable model instead. Empty means "use local_llm_model", so a
-    # single-model setup (just pulling deepseek-r1:7b) still works unchanged.
-    # See app/services/local_llm_service.py:resolve_model_for_language — this
-    # is the one place model choice is configured; nothing else hardcodes it.
-    #
-    # Measured (Phase 4, real grounded prompts matching this app's actual
-    # fact-list format, not bare questions):
-    #   qwen2.5:3b Hindi   — consistently coherent, correctly grounded, ~12s
-    #   qwen2.5:3b Marathi — unreliable: labelled its own output ("उत्तर:")
-    #                        and used broken/invented words in 2/2 trials
-    #   qwen2.5:7b Marathi — meaningfully better: correctly grounded core
-    #                        advice in 3/3 trials, occasional grammatical
-    #                        roughness in a second sentence, ~25-44s (slower,
-    #                        but within local_llm_read_timeout_seconds)
-    # Marathi therefore uses the larger model; Hindi does not need to.
-    local_llm_model_hi: str = "qwen2.5:3b"
-    local_llm_model_mr: str = "qwen2.5:7b"
+    # Hindi/Marathi: empty = use local_llm_model. Measured with this app's real fact-list prompts:
+    # qwen2.5:3b writes coherent Hindi but unreliable Marathi; Marathi needs qwen2.5:7b (slow without a GPU).
+    # The small default is good in English (2 s a reply on an RTX 3050) but wrote nonsense in 1 of 4 Hindi/Marathi
+    # tries, which is why a model's wording is always shown under the app's own, never instead of it.
+    # A reply in the wrong script or about itself is refused either way, and the app's own text is shown.
+    local_llm_model_hi: str = ""
+    local_llm_model_mr: str = ""
 
-    # Local inference is slow (measured ~5 tokens/second for a 7B model on a
-    # CPU-only dev box, plus ~13s cold model load), so the read budget is much
-    # larger than for any network API — while the connect budget stays small,
-    # since a local port either answers immediately or isn't listening.
-    local_llm_connect_timeout_seconds: float = 5.0
-    local_llm_read_timeout_seconds: float = 120.0
+    # A local port answers at once or isn't listening.
+    local_llm_connect_timeout_seconds: float = 2.0
+    # Longest silence the farmer waits through before the app's own explanation is shown instead.
+    local_llm_read_timeout_seconds: float = 10.0
+    # Loading a model from disk takes longer than that, so it happens in the background.
+    local_llm_load_timeout_seconds: float = 180.0
     # Caps worst-case latency: a farmer-facing explanation is a few sentences.
     local_llm_num_predict: int = 220
     # How long Ollama keeps the model loaded after a request. Its own default is

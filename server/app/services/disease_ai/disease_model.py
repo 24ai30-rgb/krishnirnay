@@ -1,4 +1,5 @@
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 import onnxruntime as ort
@@ -99,10 +100,13 @@ def _load_tflite(path: Path):
     input_index = interpreter.get_input_details()[0]["index"]
     output_index = interpreter.get_output_details()[0]["index"]
 
+    lock = Lock()  # an interpreter holds one photo at a time; requests run in worker threads
+
     def run(image: np.ndarray) -> np.ndarray:
-        interpreter.set_tensor(input_index, image)
-        interpreter.invoke()
-        return interpreter.get_tensor(output_index)[0]
+        with lock:
+            interpreter.set_tensor(input_index, image)
+            interpreter.invoke()
+            return interpreter.get_tensor(output_index)[0]
 
     return run
 
@@ -134,8 +138,9 @@ IMG_SIZE = (224, 224)
 MIN_CONFIDENCE = 70.0
 
 
-def preprocess_image(image_path: str, crop: str = ""):
-    image = Image.open(image_path).convert("RGB")
+def preprocess_image(photo, crop: str = ""):
+    """`photo`: a path or an open binary file."""
+    image = Image.open(photo).convert("RGB")
     require_leaf(image, crop)
 
     image = image.resize(IMG_SIZE)
@@ -159,10 +164,10 @@ def preprocess_image(image_path: str, crop: str = ""):
 # DISEASE PREDICTION
 # ============================================================
 
-def predict_disease(image_path: str, crop: str | None = None):
+def predict_disease(photo, crop: str | None = None):
 
     crop, run, class_names, model_version = _model_for(crop)
-    image = preprocess_image(image_path, crop)
+    image = preprocess_image(photo, crop)
     probabilities = run(image)
 
     # The farmer said which crop this is, so only that crop's classes may answer.

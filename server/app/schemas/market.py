@@ -16,6 +16,15 @@ class MandiRecord(BaseModel):
     min_price: float | None = None
     max_price: float | None = None
     modal_price: float | None = None
+    # District centre to district centre, straight line; None when either place is unknown.
+    distance_km: int | None = None
+
+
+class PricePoint(BaseModel):
+    market: str
+    variety: str | None = None
+    date: str
+    modal_price: float
 
 
 class MarketResponse(BaseModel):
@@ -34,3 +43,5 @@ class MarketResponse(BaseModel):
     state: str | None = None
     markets: list[MandiRecord] = []
     trend: str = "UNKNOWN"
+    # Real stored days only (up to 35), oldest first. Short until the server has run for a while.
+    history: list[PricePoint] = []

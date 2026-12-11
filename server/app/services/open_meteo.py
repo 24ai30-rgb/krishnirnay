@@ -45,15 +45,19 @@ async def _get_json(url: str, params: dict) -> dict:
         raise OpenMeteoError(f"Open-Meteo request failed: {type(exc).__name__}") from exc
 
 
+async def find_place(name: str, state: str) -> dict | None:
+    """The place called `name` inside `state` (or the state itself); None when there is no such place."""
+    found = await _get_json(GEOCODE_URL, {"name": name, "count": 10, "countryCode": "IN", "language": "en"})
+    wanted = state.strip().lower()
+    return next((p for p in found.get("results") or []
+                 if not wanted or wanted in ((p.get("admin1") or "").lower(), (p.get("name") or "").lower())), None)
+
+
 async def locate(state: str, district: str | None) -> tuple[float, float, str]:
     """Coordinates of the farmer's district, or of the state when the district isn't found inside it."""
     for name in filter(None, [(district or "").strip(), state.strip()]):
-        found = await _get_json(GEOCODE_URL, {"name": name, "count": 10, "countryCode": "IN", "language": "en"})
-        places = found.get("results") or []
-        in_state = [p for p in places if not state.strip() or state.strip().lower() in
-                    ((p.get("admin1") or "").lower(), (p.get("name") or "").lower())]
-        if in_state:
-            p = in_state[0]
+        p = await find_place(name, state)
+        if p:
             label = ", ".join(x for x in (p.get("name"), p.get("admin1")) if x)
             return p["latitude"], p["longitude"], label
     raise OpenMeteoError("Open-Meteo found no matching place")

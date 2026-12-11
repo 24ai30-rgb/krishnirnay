@@ -28,6 +28,7 @@ from datetime import datetime
 import httpx
 
 from app.config import get_settings
+from app.services import price_history
 
 RESOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
 
@@ -155,10 +156,10 @@ def _pick_primary_mandi(priced: list[dict], district: str | None) -> dict:
 
 def _record_to_mandi(record: dict) -> dict:
     return {
-        "market": record.get("market", ""),
-        "district": record.get("district", ""),
-        "state": record.get("state", ""),
-        "commodity": record.get("commodity", ""),
+        "market": (record.get("market") or "").strip(),
+        "district": (record.get("district") or "").strip(),
+        "state": (record.get("state") or "").strip(),
+        "commodity": (record.get("commodity") or "").strip(),
         "variety": record.get("variety") or None,
         "grade": record.get("grade") or None,
         "arrival_date": record.get("arrival_date") or None,
@@ -168,7 +169,8 @@ def _record_to_mandi(record: dict) -> dict:
     }
 
 
-async def get_market_price(crop: str, state: str | None = None, district: str | None = None) -> dict:
+async def get_market_price(crop: str, state: str | None = None, district: str | None = None, asked: bool = True) -> dict:
+    """`asked`: False for the server's own daily snapshot."""
     settings = get_settings()
     if not settings.data_gov_api_key:
         raise MarketProviderError(
@@ -227,6 +229,11 @@ async def get_market_price(crop: str, state: str | None = None, district: str | 
     mandis = [_record_to_mandi(r) for r in raw_records]
     trend = _compute_trend(raw_records)
 
+    price_history.save(commodity, state, mandis, asked)
+    await price_history.add_distances(mandis, state, district)
+    # Nearest first; where the distance is unknown, best price first.
+    mandis.sort(key=lambda m: (m["distance_km"] is None, m["distance_km"] or 0, -(m["modal_price"] or 0)))
+
     priced = [m for m in mandis if m["modal_price"] is not None]
     best = _pick_primary_mandi(priced, district) if priced else mandis[0]
 
@@ -246,4 +253,6 @@ async def get_market_price(crop: str, state: str | None = None, district: str | 
         "state": best["state"] or None,
         "markets": mandis,
         "trend": trend,
+        # Enough for the headline mandi and the nearest few the app compares.
+        "history": price_history.load(commodity, [best["market"], *dict.fromkeys(m["market"] for m in mandis)][:10]),
     }

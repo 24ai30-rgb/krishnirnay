@@ -56,21 +56,3 @@ async def predict_risk(request: RiskRequest) -> RiskResponse:
                 "message": str(exc),
             },
         )
-
-    except FileNotFoundError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail={
-                "error": "model_not_found",
-                "message": str(exc),
-            },
-        )
-
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail={
-                "error": "prediction_failed",
-                "message": str(exc),
-            },
-        )

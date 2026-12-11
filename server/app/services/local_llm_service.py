@@ -34,6 +34,7 @@ _strip_thinking() then defensively removes any <think> block that still
 appears (the prefix is echoed back, and a model may open a fresh one).
 """
 
+import asyncio
 import json
 import re
 import time
@@ -137,9 +138,8 @@ def resolve_model_for_language(settings, language: str) -> str:
 
 def _timeout(settings) -> httpx.Timeout:
     """Separate connect/read budgets: a local server either accepts the
-    connection right away or isn't there, while generation legitimately takes
-    tens of seconds (cold model load alone measured ~13s). One flat timeout
-    would either kill real generation or hang for a minute on a dead port.
+    connection right away or isn't there. The read budget is what a farmer waits
+    before the app's own explanation is shown instead (10 s).
     """
     return httpx.Timeout(
         connect=settings.local_llm_connect_timeout_seconds,
@@ -284,6 +284,7 @@ async def _stream_raw(prompt: str, model: str | None, system: str | None):
                     if data.get("done"):
                         break
     except httpx.TimeoutException as exc:
+        _load_in_background(resolved_model)
         raise LocalLlmError(
             "The local AI model took too long to answer "
             f"(over {settings.local_llm_read_timeout_seconds}s)."
@@ -347,6 +348,7 @@ async def generate(
             response = await client.post(_chat_endpoint(settings.local_llm_url), json=payload)
             response.raise_for_status()
     except httpx.TimeoutException as exc:
+        _load_in_background(resolved_model)
         raise LocalLlmError(
             "The local AI model took too long to answer "
             f"(over {settings.local_llm_read_timeout_seconds}s)."
@@ -453,18 +455,30 @@ async def check_status(deep: bool = False) -> dict:
         return {"status": STATUS_GENERATION_FAILED, "ollama_running": True, "model_availability": availability}
 
 
-async def warm_up() -> bool:
-    """Load the default model into memory with a 1-token request, so the first
-    real question doesn't pay the cold-start cost. Called once at server startup.
+_loading: dict[str, asyncio.Task] = {}
+
+
+def _load_in_background(model: str) -> None:
+    """Ollama stops loading a model when the caller hangs up, so after a 10 s timeout on a cold model every next
+    question would time out too. This keeps one load per model going that nobody waits for."""
+    if model not in _loading:
+        _loading[model] = asyncio.create_task(warm_up(model))
+        _loading[model].add_done_callback(lambda _: _loading.pop(model, None))
+
+
+async def warm_up(model: str | None = None) -> bool:
+    """Load [model] (default: the default model) into memory with a 1-token request, so a
+    real question doesn't pay the cold-start cost. Called at server startup and after a timeout.
 
     Never raises: Ollama being down must not stop the server from starting (the
     rest of the app works without it). Returns whether the model was loaded.
     """
     settings = get_settings()
-    if settings.local_llm_provider != "ollama" or not settings.local_llm_url or not settings.local_llm_model:
+    model = model or settings.local_llm_model
+    if settings.local_llm_provider != "ollama" or not settings.local_llm_url or not model:
         return False
     payload = {
-        "model": settings.local_llm_model,
+        "model": model,
         "messages": [{"role": "user", "content": "hi"}],
         "stream": False,
         "think": False,
@@ -472,7 +486,8 @@ async def warm_up() -> bool:
         "options": {"num_predict": 1},
     }
     try:
-        async with httpx.AsyncClient(timeout=_timeout(settings)) as client:
+        timeout = httpx.Timeout(settings.local_llm_load_timeout_seconds, connect=settings.local_llm_connect_timeout_seconds)
+        async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(_chat_endpoint(settings.local_llm_url), json=payload)
             response.raise_for_status()
         return True
