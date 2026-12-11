@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.data.repository.SettingsRepository
 import com.krishinirnay.core.designsystem.motion.rememberSystemMotionEnabled
 import com.krishinirnay.core.designsystem.theme.KrishiNirnayTheme
+import com.krishinirnay.core.network.ServerStatus
 import com.krishinirnay.navigation.KrishiNavGraph
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -25,11 +26,14 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var serverStatus: ServerStatus
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Not waiting for anything: screens show saved results until the server answers.
+        if (savedInstanceState == null) serverStatus.wake()
         setContent {
             val themeMode by settingsRepository.themeMode.collectAsStateWithLifecycle()
             val darkTheme = themeMode.isDark(isSystemInDarkTheme())

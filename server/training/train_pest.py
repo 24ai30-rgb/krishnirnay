@@ -5,6 +5,10 @@ scores a higher mAP50-95 on the dataset's held-out *test* split, so a worse
 training run can never ship. Metrics for both are written to
 models/pest_model.json.
 
+Names: the photo labels count IP102's classes from 0, its classes.txt counts from 1. Mixing them
+up once showed farmers the wrong pest. The right names, in order, are CLASS_NAMES in
+app/services/pest_model.py; use the same ones in data.yaml.
+
 Usage (needs ultralytics + a CUDA build of torch for reasonable speed):
     python training/train_pest.py <data.yaml> <runs_dir> [base_model=yolov8s.pt] [epochs=100]
 """
@@ -64,7 +68,7 @@ def main(data: str, runs: str, base_model: str = "yolov8s.pt", epochs: int = 100
     (MODELS / "pest_model.json").write_text(json.dumps({
         "base_model": base_model,
         "epochs_requested": epochs,
-        "dataset": "IP102 10-class subset (army_worm ... corn_borer), YOLO format",
+        "dataset": "IP102 10-class subset (aphids ... army worm), YOLO format",
         "new": new,
         "replaced_model": current,
     }, indent=2))

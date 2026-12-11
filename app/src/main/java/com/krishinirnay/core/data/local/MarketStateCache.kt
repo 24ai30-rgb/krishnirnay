@@ -8,6 +8,7 @@ import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.MandiPrice
 import com.krishinirnay.core.data.model.MarketState
 import com.krishinirnay.core.data.model.MarketTrend
+import com.krishinirnay.core.market.PricePoint
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -54,6 +55,7 @@ private data class CachedMandiPriceDto(
     val minPricePerQuintal: Float?,
     val maxPricePerQuintal: Float?,
     val modalPricePerQuintal: Float?,
+    val distanceKm: Int? = null,
 )
 
 @Serializable
@@ -74,6 +76,7 @@ private data class CachedMarketDto(
     val state: String? = null,
     val markets: List<CachedMandiPriceDto> = emptyList(),
     val trend: String = "UNKNOWN",
+    val history: List<PricePoint> = emptyList(),
 )
 
 private fun MandiPrice.toDto() = CachedMandiPriceDto(
@@ -87,6 +90,7 @@ private fun MandiPrice.toDto() = CachedMandiPriceDto(
     minPricePerQuintal = minPricePerQuintal,
     maxPricePerQuintal = maxPricePerQuintal,
     modalPricePerQuintal = modalPricePerQuintal,
+    distanceKm = distanceKm,
 )
 
 private fun CachedMandiPriceDto.toDomain() = MandiPrice(
@@ -100,6 +104,7 @@ private fun CachedMandiPriceDto.toDomain() = MandiPrice(
     minPricePerQuintal = minPricePerQuintal,
     maxPricePerQuintal = maxPricePerQuintal,
     modalPricePerQuintal = modalPricePerQuintal,
+    distanceKm = distanceKm,
 )
 
 private fun MarketState.toDto() = CachedMarketDto(
@@ -119,6 +124,7 @@ private fun MarketState.toDto() = CachedMarketDto(
     state = state,
     markets = markets.map { it.toDto() },
     trend = trend.name,
+    history = history,
 )
 
 private fun trendFromOrDefault(name: String): MarketTrend =
@@ -142,4 +148,5 @@ private fun CachedMarketDto.toDomain() = MarketState(
     state = state,
     markets = markets.map { it.toDomain() },
     trend = trendFromOrDefault(trend),
+    history = history,
 )

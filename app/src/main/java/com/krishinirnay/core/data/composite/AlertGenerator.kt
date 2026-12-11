@@ -2,12 +2,11 @@ package com.krishinirnay.core.data.composite
 
 import com.krishinirnay.core.common.ApplicationScope
 import com.krishinirnay.core.data.model.Alert
+import com.krishinirnay.core.data.model.AlertKind
 import com.krishinirnay.core.data.model.FieldState
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.AlertsRepository
 import com.krishinirnay.core.data.repository.FieldStateRepository
-import com.krishinirnay.core.designsystem.strings.EnglishStrings
-import com.krishinirnay.core.designsystem.strings.textFor
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -80,10 +79,7 @@ class AlertGenerator @Inject constructor(
                     id = UUID.randomUUID().toString(),
                     timestamp = state.sensors.timestamp,
                     riskLevel = state.decision.overallRisk,
-                    title = titleFor(state.decision.overallRisk),
-                    // Alerts aren't localized yet (pre-existing gap, same as their English
-                    // titleFor() below) — pinned to English so behavior doesn't regress.
-                    message = EnglishStrings.textFor(state.decision.recommendation),
+                    kind = AlertKind.RiskUp(state.decision.recommendation),
                 ),
             )
         }
@@ -95,8 +91,7 @@ class AlertGenerator @Inject constructor(
                     id = UUID.randomUUID().toString(),
                     timestamp = diseaseResult.scannedAt,
                     riskLevel = RiskLevel.HIGH,
-                    title = "Crop health risk detected",
-                    message = "${diseaseResult.displayName} detected — ${(diseaseResult.confidence * 100).toInt()}% confidence",
+                    kind = AlertKind.Disease(diseaseResult.displayName, diseaseResult.confidence),
                 ),
             )
         }
@@ -108,8 +103,7 @@ class AlertGenerator @Inject constructor(
                     id = UUID.randomUUID().toString(),
                     timestamp = pestResult.scannedAt,
                     riskLevel = RiskLevel.HIGH,
-                    title = "Pest risk detected",
-                    message = "${pestResult.label ?: "A pest"} detected — ${(pestResult.confidence * 100).toInt()}% confidence",
+                    kind = AlertKind.Pest(pestResult.label, pestResult.confidence),
                 ),
             )
         }
@@ -124,12 +118,6 @@ class AlertGenerator @Inject constructor(
         RiskLevel.MEDIUM -> 1
         RiskLevel.HIGH -> 2
         RiskLevel.UNKNOWN -> -1
-    }
-
-    private fun titleFor(risk: RiskLevel): String = when (risk) {
-        RiskLevel.HIGH -> "Risk increased to High"
-        RiskLevel.MEDIUM -> "Risk increased to Medium"
-        else -> "Risk changed"
     }
 
     private companion object {

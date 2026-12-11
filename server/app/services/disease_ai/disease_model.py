@@ -136,6 +136,9 @@ IMG_SIZE = (224, 224)
 # Below this the model is guessing: say so instead of naming a disease. On held-out
 # field leaves 86 % of the answers above 70 are right, 81 % of those above 50.
 MIN_CONFIDENCE = 70.0
+# Unsure about one, but these few together reach MIN_CONFIDENCE: on held-out field photos the right one was
+# among them in 93 % of the cases (docs/dev-reports/MODEL_EVALUATION.md). Shown as "may be", never recorded.
+MAX_POSSIBLE = 3
 
 
 def preprocess_image(photo, crop: str = ""):
@@ -166,14 +169,19 @@ def preprocess_image(photo, crop: str = ""):
 
 def predict_disease(photo, crop: str | None = None):
 
+    typed = crop
     crop, run, class_names, model_version = _model_for(crop)
+
+    # The farmer said which crop this is, so only that crop's classes may answer.
+    allowed = [i for i, name in enumerate(class_names) if name.lower().startswith(crop + "_")]
+    if crop and not allowed:
+        raise PhotoRejected("crop_not_covered", f"No disease model covers {typed} yet.")
+
     image = preprocess_image(photo, crop)
     probabilities = run(image)
 
-    # The farmer said which crop this is, so only that crop's classes may answer.
     # Confidence stays the model's raw one: if the leaf looks like another crop it
     # comes out low, and the app asks for a better photo.
-    allowed = [i for i, name in enumerate(class_names) if name.lower().startswith(crop + "_")]
     ranked = sorted(allowed or range(len(class_names)), key=lambda i: -probabilities[i])
 
     predicted_index = ranked[0]
@@ -183,6 +191,9 @@ def predict_disease(photo, crop: str | None = None):
     )
 
     if confidence < MIN_CONFIDENCE:
+        for n in range(2, min(MAX_POSSIBLE, len(ranked) - 1) + 1):  # naming every class the crop has says nothing
+            if sum(probabilities[i] for i in ranked[:n]) * 100 >= MIN_CONFIDENCE:
+                raise PhotoRejected("close_call", "Not sure which of these it is.", [class_names[i] for i in ranked[:n]])
         raise PhotoRejected("unclear", "Not sure about this leaf. Check the chosen crop, or take a closer, sharper photo.")
 
     predicted_class = class_names[

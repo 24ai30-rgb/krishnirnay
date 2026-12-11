@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.tr
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
 
 /**
@@ -88,14 +89,14 @@ fun KnTopBar(
         }
         if (onAlertsClick != null) {
             TopBarIconButton(onClick = onAlertsClick) {
-                Icon(Icons.Rounded.Notifications, contentDescription = "Alerts", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Rounded.Notifications, contentDescription = strings.alertsTitle, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         TopBarIconButton(onClick = onHelpClick) {
-            Icon(Icons.Rounded.HelpOutline, contentDescription = "How KrishiNirnay works", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.HelpOutline, contentDescription = strings.tr("How KrishiNirnay works", "कृषिनिर्णय कैसे काम करता है", "कृषिनिर्णय कसे काम करते"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         TopBarIconButton(onClick = onSettingsClick) {
-            Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.Settings, contentDescription = strings.tr("Settings", "सेटिंग्स", "सेटिंग्ज"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

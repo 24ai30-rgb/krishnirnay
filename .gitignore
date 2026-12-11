@@ -55,3 +55,8 @@ server/*.png
 nul
 
 .superpowers/
+
+# Field photos for server/eval: may show farms and people
+server/eval/field_photos/*
+!server/eval/field_photos/README.md
+server/eval/report*.json

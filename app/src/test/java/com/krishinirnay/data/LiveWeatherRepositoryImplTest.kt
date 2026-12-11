@@ -5,6 +5,8 @@ import com.krishinirnay.core.data.local.WeatherStateCache
 import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.FarmLocation
 import com.krishinirnay.core.data.model.FarmerProfile
+import com.krishinirnay.core.data.model.HourForecast
+import com.krishinirnay.core.waterbalance.PastDay
 import com.krishinirnay.core.data.network.LiveWeatherRepositoryImpl
 import com.krishinirnay.core.data.repository.ProfileRepository
 import com.krishinirnay.core.network.WeatherApiService
@@ -14,9 +16,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import retrofit2.Response
@@ -289,4 +294,28 @@ class LiveWeatherRepositoryImplTest {
             assertEquals(70, state.daily[0].rainChancePct)
             assertEquals(4.2f, state.daily[0].rainfallMm)
         }
+
+    @Test
+    fun `past days, next hours and the source survive the trip from server text to the phone's cache`() = runTest(UnconfinedTestDispatcher()) {
+        val body = Json { ignoreUnknownKeys = true }.decodeFromString(
+            WeatherResponseDto.serializer(),
+            """{"location_label":"Nagpur","current_temp_c":31.4,"condition":"STORM","wind_kph":12,"humidity_pct":80,"rain_chance_pct":70,
+               "source":"Open-Meteo","latitude":21.15,
+               "recent_days":[{"date":"2026-12-09","high_c":30,"low_c":18,"rainfall_mm":4.5},{"date":"not a date","high_c":1,"low_c":1,"rainfall_mm":1}],
+               "next_hours":[{"time":"2026-12-10T14:00","wind_kph":22,"humidity_pct":85,"rain_chance_pct":60,"rainfall_mm":1.2,"storm":true}]}""",
+        )
+        val api = mockk<WeatherApiService>()
+        coEvery { api.getWeather(any(), any(), any(), any()) } returns Response.success(body)
+        val profiles = mockk<ProfileRepository>()
+        stubProfile(profiles, profileWithLocation("Maharashtra"))
+        val cache = realCache(File.createTempFile("weather", "").also { it.delete(); it.mkdirs() })
+
+        val live = LiveWeatherRepositoryImpl(backgroundScope, api, profiles, cache).weather.value
+        val saved = cache.load()!!
+
+        assertEquals(listOf(PastDay(LocalDate.of(2026, 12, 9), 30f, 18f, 4.5f)), live.recentDays)
+        assertEquals(listOf(HourForecast(LocalDateTime.of(2026, 12, 10, 14, 0), 22f, 85f, 60, 1.2f, true)), live.nextHours)
+        assertEquals("Open-Meteo", live.source)
+        assertEquals(live.copy(status = DataSourceStatus.CACHED, fetchedAt = saved.fetchedAt), saved)
+    }
 }

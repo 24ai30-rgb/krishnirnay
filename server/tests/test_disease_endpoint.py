@@ -1,6 +1,7 @@
 from io import BytesIO
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
@@ -109,9 +110,9 @@ def test_a_wheat_farmers_photo_goes_to_the_wheat_model():
         assert all(p["class"].startswith("Wheat_") for p in body["top_predictions"])
 
 
-def test_other_or_missing_crops_keep_the_original_23_class_model():
+def test_general_crops_or_no_crop_use_the_23_class_model():
     files = {"image": ("leaf.jpg", _leaf(), "image/jpeg")}
-    for data in ({}, {"crop": "Tomato"}, {"crop": "Rice"}):
+    for data in ({}, {"crop": "Tomato"}):
         body = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files, data=data).json()
         assert body["model_version"] == "disease-v2"
         assert not body["crop"] == "Soybean"
@@ -162,3 +163,68 @@ def test_a_leaf_without_an_insect_has_no_pest(crop):
     body = client.post("/v1/predict/pest", headers=API_KEY_HEADERS, files=files).json()
     assert body["detected"] is False
     assert body["detections"] == []
+
+
+@pytest.mark.parametrize("crop", ["Rice", "Cotton", "कपास", "Sugarcane"])
+def test_a_crop_without_a_model_never_gets_a_disease_name(crop):
+    for photo in (_leaf("tomato"), _leaf("soybean")):
+        response = client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files={"image": ("a.jpg", photo, "image/jpeg")}, data={"crop": crop})
+        assert response.status_code == 422
+        assert response.json()["detail"]["error"] == "crop_not_covered"
+        assert response.json()["detail"]["possible"] == []
+
+
+def _with_scores(monkeypatch, scores: dict[str, float]):
+    """The disease model answers `scores`; everything before and after it is the real code."""
+    from app.services.disease_ai import disease_model as dm
+
+    answer = np.full(len(dm.CLASS_NAMES), 0.0, dtype=np.float32)
+    for name, score in scores.items():
+        answer[dm.CLASS_NAMES.index(name)] = score
+    monkeypatch.setattr(dm, "_run_general", lambda image: answer)
+    files = {"image": ("a.jpg", _leaf("tomato"), "image/jpeg")}
+    return client.post("/v1/predict/disease", headers=API_KEY_HEADERS, files=files, data={"crop": "Tomato"})
+
+
+def test_close_scores_give_a_short_list_and_not_a_result(monkeypatch):
+    response = _with_scores(monkeypatch, {"Tomato_late_blight": 0.45, "Tomato_early_blight": 0.3, "Tomato_healthy": 0.1})
+    assert response.status_code == 422
+    assert response.json()["detail"]["error"] == "close_call"
+    assert response.json()["detail"]["possible"] == ["Tomato_late_blight", "Tomato_early_blight"]
+
+
+def test_scattered_scores_name_nothing_at_all(monkeypatch):
+    response = _with_scores(monkeypatch, {"Tomato_late_blight": 0.3, "Tomato_early_blight": 0.2, "Tomato_healthy": 0.1})
+    assert response.json()["detail"] == {**response.json()["detail"], "error": "unclear", "possible": []}
+
+
+def test_a_sure_answer_is_still_given(monkeypatch):
+    body = _with_scores(monkeypatch, {"Tomato_late_blight": 0.71, "Tomato_early_blight": 0.2}).json()
+    assert body["prediction"] == "late_blight"
+
+
+@pytest.mark.parametrize("insect, confidence, expected", [(0.9, 0.0, 422), (0.9, 0.4, 422), (0.2, 0.0, 200), (0.2, 0.6, 200)])
+def test_a_guessed_pest_is_not_named(monkeypatch, insect, confidence, expected):
+    from app.services import pest_model as pm
+
+    raw = np.zeros((1, 4 + len(pm.CLASS_NAMES), 3), dtype=np.float32)
+    raw[0, :4, 0] = [320, 320, 100, 100]
+    raw[0, 4, 0] = confidence
+    monkeypatch.setattr(pm, "pest_score", lambda image: insect)
+    monkeypatch.setattr(pm, "_session", type("Fake", (), {"run": lambda self, *_: [raw]})())
+    response = client.post("/v1/predict/pest", headers=API_KEY_HEADERS, files={"file": ("a.jpg", _leaf("tomato"), "image/jpeg")})
+    assert response.status_code == expected
+    if expected == 422:
+        assert response.json()["detail"]["error"] == "unknown_pest"
+    else:
+        assert response.json()["detected"] is (confidence > 0)
+
+
+def test_pests_have_their_own_names_and_not_the_neighbours():
+    """The photo labels count IP102's classes from 0, its list counts from 1: aphids used to be called army worm."""
+    from app.services.pest_model import CLASS_NAMES
+
+    ip102_list = {5: "yellow_rice_borer", 17: "wireworm", 23: "corn_borer", 24: "army_worm", 25: "aphids", 28: "english_grain_aphid",
+                  38: "flea_beetle", 40: "beet_army_worm", 48: "tarnished_plant_bug", 71: "mirid_bug"}  # its own numbering
+    photo_labels = [24, 70, 4, 16, 22, 39, 37, 47, 27, 23]  # in the order the detector was trained on
+    assert [CLASS_NAMES[i] for i in range(10)] == [ip102_list[label + 1] for label in photo_labels]

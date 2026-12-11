@@ -8,10 +8,13 @@ import com.krishinirnay.core.data.model.MarketState
 import com.krishinirnay.core.data.model.MarketTrend
 import com.krishinirnay.core.data.repository.MarketRepository
 import com.krishinirnay.core.data.repository.ProfileRepository
+import com.krishinirnay.core.market.PricePoint
+import com.krishinirnay.core.market.PriceTrends
 import com.krishinirnay.core.network.MarketApiService
 import com.krishinirnay.core.network.dto.MandiRecordDto
 import com.krishinirnay.core.network.dto.MarketResponseDto
 import java.time.Instant
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -113,7 +116,8 @@ class LiveMarketRepositoryImpl @Inject constructor(
             }
 
             val body = response.body() ?: throw RuntimeException("Empty market response")
-            val next = body.toDomain()
+            val known = _market.value.takeIf { it.crop.equals(crop, ignoreCase = true) }?.history.orEmpty()
+            val next = body.toDomain().let { it.copy(history = PriceTrends.merge(known, it.history, LocalDate.now())) }
             android.util.Log.i(
                 "MARKET",
                 "Live market OK: source=${body.source} crop=${body.crop} mandis=${body.markets.size}",
@@ -139,7 +143,7 @@ class LiveMarketRepositoryImpl @Inject constructor(
         // nulls, so calling those CACHED would present "no price" as a last
         // known reading.
         val hasRealPrice = (current.status == DataSourceStatus.LIVE || current.status == DataSourceStatus.CACHED) &&
-            current.currentPricePerQuintal != null
+            current.currentPricePerQuintal != null && current.crop.equals(crop, ignoreCase = true)
         _market.value = if (hasRealPrice) current.copy(status = DataSourceStatus.CACHED) else unavailableState(crop)
     }
 
@@ -151,7 +155,7 @@ class LiveMarketRepositoryImpl @Inject constructor(
     private fun settleAsNoDataOrCached(crop: String) {
         val current = _market.value
         val hasRealPrice = (current.status == DataSourceStatus.LIVE || current.status == DataSourceStatus.CACHED) &&
-            current.currentPricePerQuintal != null
+            current.currentPricePerQuintal != null && current.crop.equals(crop, ignoreCase = true)
         _market.value = if (hasRealPrice) {
             current.copy(status = DataSourceStatus.CACHED)
         } else {
@@ -194,6 +198,10 @@ private fun MarketResponseDto.toDomain(): MarketState = MarketState(
     state = state,
     markets = markets.map { it.toDomain() },
     trend = trendFromOrDefault(trend),
+    history = history.mapNotNull { point ->
+        runCatching { LocalDate.parse(point.date).toEpochDay() }.getOrNull()
+            ?.let { PricePoint(point.market, point.variety, it, point.modal_price) }
+    },
 )
 
 private fun MandiRecordDto.toDomain(): MandiPrice = MandiPrice(
@@ -207,6 +215,7 @@ private fun MandiRecordDto.toDomain(): MandiPrice = MandiPrice(
     minPricePerQuintal = min_price,
     maxPricePerQuintal = max_price,
     modalPricePerQuintal = modal_price,
+    distanceKm = distance_km,
 )
 
 private fun trendFromOrDefault(name: String): MarketTrend =

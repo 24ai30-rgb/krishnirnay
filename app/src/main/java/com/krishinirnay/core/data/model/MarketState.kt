@@ -1,5 +1,6 @@
 package com.krishinirnay.core.data.model
 
+import com.krishinirnay.core.market.PricePoint
 import java.time.Instant
 
 /** Deterministic only (see `server/app/services/market_provider.py`'s `_compute_trend` — never
@@ -24,6 +25,8 @@ data class MandiPrice(
     val minPricePerQuintal: Float?,
     val maxPricePerQuintal: Float?,
     val modalPricePerQuintal: Float?,
+    /** District centre to district centre, straight line. Null = not known. */
+    val distanceKm: Int? = null,
 )
 
 /**
@@ -55,4 +58,6 @@ data class MarketState(
     val state: String? = null,
     val markets: List<MandiPrice> = emptyList(),
     val trend: MarketTrend = MarketTrend.UNKNOWN,
+    /** Real reported prices of earlier days, oldest first. Short until prices have been collected for a while. */
+    val history: List<PricePoint> = emptyList(),
 )

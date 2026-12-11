@@ -1,18 +1,8 @@
 package com.krishinirnay.feature.market
 
-import androidx.compose.foundation.layout.Column
-import com.krishinirnay.core.designsystem.motion.enterStagger
-import com.krishinirnay.core.designsystem.components.SectionHeader
-import com.krishinirnay.core.designsystem.components.AnimatedNumber
-import com.krishinirnay.core.designsystem.components.HeroCard
-import com.krishinirnay.core.designsystem.components.LoadingState
-import kotlin.math.roundToInt
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CurrencyRupee
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.TrendingFlat
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -37,8 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,15 +44,27 @@ import com.krishinirnay.core.data.model.MarketMatchLevel
 import com.krishinirnay.core.data.model.MarketState
 import com.krishinirnay.core.data.model.MarketTrend
 import com.krishinirnay.core.data.model.matchLevel
+import com.krishinirnay.core.designsystem.components.AnimatedNumber
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
 import com.krishinirnay.core.designsystem.components.EmptyState
+import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnButton
 import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
+import com.krishinirnay.core.designsystem.components.LoadingState
+import com.krishinirnay.core.designsystem.components.SectionHeader
 import com.krishinirnay.core.designsystem.components.StatusBadge
+import com.krishinirnay.core.designsystem.motion.enterStagger
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.kmAway
+import com.krishinirnay.core.designsystem.strings.marketSummary
+import com.krishinirnay.core.designsystem.strings.nearestMandisTitle
+import com.krishinirnay.core.designsystem.strings.priceCaveat
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
+import com.krishinirnay.core.market.PriceTrends
+import com.krishinirnay.feature.field.CardHead
+import kotlin.math.roundToInt
 
 /**
  * The full-detail counterpart to the Dashboard's Market card: every real
@@ -222,14 +229,48 @@ private fun MarketContent(
             }
         }
 
+        item(key = "nearest") { NearestMandisCard(market) }
+
         if (market.markets.isNotEmpty()) {
             item(key = "others") {
                 SectionHeader(strings.marketOtherMandis)
             }
-            items(market.markets, key = { "${it.market}-${it.district}-${it.arrivalDate}" }, contentType = { "mandi" }) { mandi ->
+            // No key: one mandi reports several varieties on the same day.
+            items(market.markets, contentType = { "mandi" }) { mandi ->
                 MandiRow(mandi, farmerDistrict, strings)
             }
         }
+    }
+}
+
+/** The 3 nearest mandis in plain words, with a speaker. Information only: it never says "sell" or "wait". */
+@Composable
+fun NearestMandisCard(market: MarketState) {
+    val strings = LocalAppStrings.current
+    val nearest = PriceTrends.nearest(market.markets)
+    val summary = strings.marketSummary(market)
+    val rows = nearest.map { mandi ->
+        listOfNotNull(mandi.market, mandi.variety, mandi.distanceKm?.let(strings::kmAway)).joinToString(" · ") to
+            "₹${mandi.modalPricePerQuintal?.roundToInt()}"
+    }
+    KnCard(Modifier.fillMaxWidth()) {
+        CardHead(
+            Icons.Rounded.Storefront, strings.nearestMandisTitle,
+            (rows.map { "${it.first}, ${it.second}" } + summary + strings.priceCaveat).joinToString(". "),
+            status = market.status,
+        )
+        Spacer(Modifier.size(8.dp))
+        rows.forEach { (name, price) ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Spacer(Modifier.size(8.dp))
+                Text(price, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Spacer(Modifier.size(6.dp))
+        summary.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) }
+        Spacer(Modifier.size(6.dp))
+        Text(strings.priceCaveat, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

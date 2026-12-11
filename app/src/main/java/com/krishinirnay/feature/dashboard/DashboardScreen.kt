@@ -86,7 +86,10 @@ import com.krishinirnay.core.designsystem.motion.pressClickable
 import com.krishinirnay.core.designsystem.motion.pulse
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.diseaseName
+import com.krishinirnay.core.designsystem.strings.marketSummary
 import com.krishinirnay.core.designsystem.strings.nameFor
+import com.krishinirnay.core.designsystem.strings.pestName
 import com.krishinirnay.core.designsystem.strings.textFor
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
 import com.krishinirnay.core.explain.DecisionExplainer
@@ -94,6 +97,7 @@ import com.krishinirnay.feature.feedback.FeedbackViewModel
 import com.krishinirnay.feature.field.CardHead
 import com.krishinirnay.feature.field.FieldCareCards
 import com.krishinirnay.feature.howitworks.HowItWorksDialog
+import com.krishinirnay.feature.server.ServerBanner
 import kotlin.math.roundToInt
 
 @Composable
@@ -225,6 +229,8 @@ private fun DashboardContent(
                 HomeGreetingHeader(uiState, strings, Modifier.enterStagger(0))
             }
 
+            item(key = "server") { ServerBanner() }
+
             item(key = "hero") {
                 DecisionHero(
                     uiState = uiState,
@@ -317,11 +323,11 @@ private fun DashboardContent(
                         Text(strings.dashboardLatestScan, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.size(6.dp))
                         uiState.diseaseResult?.let { disease ->
-                            Text("${disease.displayName} · ${(disease.confidence * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("${strings.diseaseName(disease.displayName)} · ${(disease.confidence * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         }
                         uiState.pestResult?.let { pest ->
                             Text(
-                                text = if (pest.detected) "${pest.label ?: strings.dashboardQaPests} · ${(pest.confidence * 100).toInt()}%" else "${strings.dashboardQaPests}: —",
+                                text = if (pest.detected) "${pest.label?.let { strings.pestName(it) } ?: strings.dashboardQaPests} · ${(pest.confidence * 100).toInt()}%" else "${strings.dashboardQaPests}: —",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -622,12 +628,9 @@ private fun MarketDetailCard(
                         MarketMatchLevel.UNKNOWN -> Unit
                     }
                 }
-                if (market.markets.size > 1) {
+                if (market.markets.isNotEmpty()) {
                     Spacer(Modifier.size(8.dp))
-                    Text(strings.marketOtherMandis, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    market.markets.filter { it.market != market.market }.take(3).forEach { mandi ->
-                        Text("${mandi.market}: ₹${mandi.modalPricePerQuintal?.toInt() ?: "-"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    strings.marketSummary(market).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) }
                     KnButton(strings.marketViewMoreMarkets, onViewMoreMarkets, style = KnButtonStyle.Text)
                 }
             }

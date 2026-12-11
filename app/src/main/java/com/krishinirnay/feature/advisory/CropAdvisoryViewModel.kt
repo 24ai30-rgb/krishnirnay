@@ -11,6 +11,7 @@ import com.krishinirnay.core.decision.ReasonOutcome
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.appStringsFor
 import com.krishinirnay.core.designsystem.strings.dataSourceEstimated
+import com.krishinirnay.core.designsystem.strings.diseaseName
 import com.krishinirnay.core.designsystem.strings.textFor
 import com.krishinirnay.core.explain.DecisionExplainer
 import com.krishinirnay.core.fertilizer.FertilizerRecommendation
@@ -68,7 +69,7 @@ private fun FieldState.toAdvisoryUiState(strings: AppStrings): CropAdvisoryUiSta
         AdvisoryTask(
             type = AdvisoryTaskType.PEST_CONTROL,
             detail = if (decision.cropHealthRisk != RiskLevel.LOW || decision.pestRisk != RiskLevel.LOW) {
-                diseaseResult?.displayName?.let { String.format(strings.advisoryPestWithDiseaseTemplate, it) }
+                diseaseResult?.displayName?.let { String.format(strings.advisoryPestWithDiseaseTemplate, strings.diseaseName(it)) }
                     ?: strings.advisoryPestElevated
             } else {
                 strings.advisoryPestNone

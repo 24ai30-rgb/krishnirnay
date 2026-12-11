@@ -6,7 +6,6 @@ import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.CropHealthRepository
 import com.krishinirnay.core.network.DiseaseApiService
 import com.krishinirnay.core.network.PhotoRejectedException
-import com.krishinirnay.core.network.PhotoRejection
 import com.krishinirnay.core.network.dto.DiseaseResponseDto
 import java.io.IOException
 import java.time.Instant
@@ -179,7 +178,7 @@ class CropHealthRepositoryImpl @Inject constructor(
                 "Error body = $errorBody",
             )
 
-            PhotoRejection.from(errorBody)?.let { throw PhotoRejectedException(it) }
+            PhotoRejectedException.from(errorBody)?.let { throw it }
 
             throw CropHealthScanException(
                 mapErrorMessage(response),

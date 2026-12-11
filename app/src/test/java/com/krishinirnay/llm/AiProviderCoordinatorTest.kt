@@ -11,7 +11,9 @@ import com.krishinirnay.core.llm.local.OnDeviceLlmProvider
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -134,5 +136,25 @@ class AiProviderCoordinatorTest {
         val result = coordinator.ask("question", context())
 
         assertEquals(LocalLlmResult.Unavailable, result)
+    }
+
+    @Test
+    fun `ten silent seconds end in an honest failure, never an endless spinner`() = runTest {
+        val onDevice = mockk<OnDeviceLlmProvider>()
+        every { onDevice.status } returns MutableStateFlow(LocalLlmStatus.READY)
+        coEvery { onDevice.refreshStatus() } returns Unit
+        every { onDevice.askStream(any(), any()) } returns flow {
+            delay(9_000)
+            emit(LocalLlmStreamEvent.Delta("Water"))
+            delay(60_000)
+            emit(LocalLlmStreamEvent.Final(true, "Water today", null, 1))
+        }
+        val server = mockk<LocalLlmRepositoryImpl>(relaxed = true)
+
+        val events = AiProviderCoordinator(backgroundScope, onDevice, server).askStream("q", context()).toList()
+
+        assertEquals(LocalLlmStreamEvent.Delta("Water"), events.first())
+        assertEquals(LocalLlmStreamEvent.Final(false, null, "timeout", null), events.last())
+        assertEquals(19_000, testScheduler.currentTime)
     }
 }

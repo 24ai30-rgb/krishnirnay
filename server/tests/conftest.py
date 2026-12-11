@@ -4,6 +4,8 @@ import os
 # An environment variable beats .env in pydantic-settings, and conftest runs
 # before any test imports app.config.
 os.environ["API_KEY"] = "dev-only-change-me"
+# No test may reach the real mandi feed; the ones about it set their own key and a fake client.
+os.environ["DATA_GOV_API_KEY"] = ""
 
 import pytest
 

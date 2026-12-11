@@ -14,7 +14,11 @@ data class MandiRecordDto(
     val min_price: Float? = null,
     val max_price: Float? = null,
     val modal_price: Float? = null,
+    val distance_km: Int? = null,
 )
+
+@Serializable
+data class PricePointDto(val market: String, val variety: String? = null, val date: String, val modal_price: Float)
 
 @Serializable
 data class MarketResponseDto(
@@ -33,4 +37,5 @@ data class MarketResponseDto(
     val state: String? = null,
     val markets: List<MandiRecordDto> = emptyList(),
     val trend: String = "UNKNOWN",
+    val history: List<PricePointDto> = emptyList(),
 )

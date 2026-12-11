@@ -31,16 +31,19 @@ _session = ort.InferenceSession(str(MODELS / "photo_gate.onnx"), providers=["CPU
 
 
 class PhotoRejected(ValueError):
-    """The photo cannot be answered honestly. `code` is what the app translates for the farmer."""
+    """The photo cannot be answered honestly. `code` is what the app translates for the farmer.
 
-    def __init__(self, code: str, message: str):
+    `possible`: what it may be, when the model is torn between a few. Never a result."""
+
+    def __init__(self, code: str, message: str, possible: list[str] | None = None):
         super().__init__(message)
         self.code = code
         self.message = message
+        self.possible = possible or []
 
     @property
     def detail(self) -> dict:
-        return {"error": self.code, "message": self.message}
+        return {"error": self.code, "message": self.message, "possible": self.possible}
 
 
 def look(image: Image.Image) -> dict[str, float]:
@@ -62,9 +65,9 @@ def require_leaf(image: Image.Image, crop: str = "") -> None:
     raise PhotoRejected("not_a_leaf", "No crop leaf found in this photo. Take a clear photo of one leaf.")
 
 
-def shows_pest(image: Image.Image) -> bool:
-    """False: a plant without a visible insect. Raises when the photo shows neither."""
+def pest_score(image: Image.Image) -> float:
+    """How surely an insect is visible; below MIN_PEST it is a plant without one. Raises when the photo shows neither."""
     seen = look(image)
     if seen["not_plant"] >= 0.5:
         raise PhotoRejected("not_a_plant", "No plant or insect found in this photo. Take a clear photo of the insect on the plant.")
-    return seen["pest"] >= MIN_PEST
+    return seen["pest"]

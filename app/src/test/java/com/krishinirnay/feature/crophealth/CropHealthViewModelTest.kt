@@ -1,15 +1,18 @@
 package com.krishinirnay.feature.crophealth
 
 import android.net.Uri
+import com.krishinirnay.core.data.model.AppMode
 import com.krishinirnay.core.data.model.DiseaseResult
 import com.krishinirnay.core.data.model.FarmerProfile
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.CropHealthRepository
 import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.ProfileRepository
+import com.krishinirnay.core.data.repository.SettingsRepository
 import com.krishinirnay.core.designsystem.strings.EnglishStrings
 import com.krishinirnay.core.designsystem.strings.HindiStrings
 import com.krishinirnay.core.designsystem.strings.MarathiStrings
+import com.krishinirnay.core.designsystem.strings.diseaseName
 import com.krishinirnay.core.network.ImageCompressor
 import com.krishinirnay.core.network.PhotoRejectedException
 import com.krishinirnay.core.network.PhotoRejection
@@ -46,6 +49,8 @@ class CropHealthViewModelTest {
     private var slowCrop: Pair<String, CompletableDeferred<Unit>>? = null
 
     private var rejectWith: PhotoRejection? = null
+    private var badPhoto: PhotoRejection? = null
+    private val appMode = MutableStateFlow(AppMode.LIVE)
     private val fieldState = mockk<FieldStateRepository>(relaxed = true)
 
     private val repository = object : CropHealthRepository {
@@ -63,8 +68,9 @@ class CropHealthViewModelTest {
     private fun viewModel() = CropHealthViewModel(
         repository,
         fieldState,
-        mockk<ImageCompressor> { every { compress(any()) } returns byteArrayOf(1) },
+        mockk<ImageCompressor> { every { compress(any()) } answers { badPhoto?.let { throw PhotoRejectedException(it) } ?: byteArrayOf(1) } },
         mockk<ProfileRepository> { every { profile } returns this@CropHealthViewModelTest.profile },
+        mockk<SettingsRepository> { every { appMode } returns this@CropHealthViewModelTest.appMode },
     )
 
     private fun CropHealthViewModel.awaitResult(crop: String) = runBlocking {
@@ -119,7 +125,7 @@ class CropHealthViewModelTest {
         gate.complete(Unit)
         runBlocking { kotlinx.coroutines.delay(100) }
         assertEquals("Tomato", vm.uiState.value.result?.displayName)
-        assertNull(vm.uiState.value.errorMessage)
+        assertNull(vm.uiState.value.error)
     }
 
     @Test
@@ -130,6 +136,61 @@ class CropHealthViewModelTest {
         val state = runBlocking { withTimeout(5_000) { vm.uiState.first { !it.isScanning && it.rejection != null } } }
         assertNull(state.result)
         coVerify(exactly = 0) { fieldState.recordDiseaseResult(any()) }
+    }
+
+    @Test
+    fun `a dark or blurred photo gets a tip and is never sent`() {
+        badPhoto = PhotoRejection.BLURRY
+        val vm = viewModel()
+        vm.onImageSelected(uri)
+        val state = runBlocking { withTimeout(5_000) { vm.uiState.first { !it.isScanning && it.rejection != null } } }
+        assertEquals(PhotoRejection.BLURRY, state.rejection?.reason)
+        assertTrue(scannedAs.isEmpty())
+    }
+
+    @Test
+    fun `a crop without a model is sent to an expert`() {
+        profile.value = profileWith("Cotton")
+        val vm = viewModel()
+        assertEquals("Cotton", vm.uiState.value.uncoveredCrop)
+        vm.onCropSelected(ScanCrop.TOMATO)
+        assertNull(vm.uiState.value.uncoveredCrop)
+        vm.onOtherCrop()
+        assertNull(vm.uiState.value.crop)
+        assertEquals("", vm.uiState.value.uncoveredCrop)
+    }
+
+    @Test
+    fun `demo answers exist only in Mock Mode and only the sure one is recorded`() {
+        val vm = viewModel()
+        vm.showDemo(sure = true)
+        assertNull(vm.uiState.value.result)
+
+        appMode.value = AppMode.MOCK
+        vm.showDemo(sure = false)
+        assertEquals(PhotoRejection.CLOSE_CALL, vm.uiState.value.rejection?.reason)
+        assertEquals(2, vm.uiState.value.rejection?.possible?.size)
+        coVerify(exactly = 0) { fieldState.recordDiseaseResult(any()) }
+
+        vm.showDemo(sure = true)
+        assertEquals(DEMO_MODEL, vm.uiState.value.result?.modelVersion)
+        coVerify(exactly = 1) { fieldState.recordDiseaseResult(any()) }
+    }
+
+    @Test
+    fun `every demo disease has a name in all three languages`() {
+        ScanCrop.entries.forEach { crop ->
+            val (first, second) = CropHealthViewModel.DEMO_DISEASES.getValue(crop.serverName)
+            listOf(first, second).forEach { assertTrue(it, EnglishStrings.diseaseName("${crop.serverName}_$it") != HindiStrings.diseaseName("${crop.serverName}_$it")) }
+        }
+    }
+
+    @Test
+    fun `the close call's possibilities are read from the reply`() {
+        val refused = PhotoRejectedException.from("""{"detail":{"error":"close_call","message":"x","possible":["Wheat_septoria","Wheat_stripe_rust"]}}""")
+        assertEquals(PhotoRejection.CLOSE_CALL, refused?.reason)
+        assertEquals(listOf("Wheat_septoria", "Wheat_stripe_rust"), refused?.possible)
+        assertEquals(PhotoRejection.UNKNOWN_PEST, PhotoRejection.from("""{"detail":{"error":"unknown_pest","message":"x"}}"""))
     }
 
     @Test

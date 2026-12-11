@@ -45,14 +45,14 @@ fun AppStrings.textFor(reason: ReasonOutcome): String = when (reason) {
     ReasonOutcome.CropHealthNotAssessed -> reasonCropHealthNotAssessed
     is ReasonOutcome.CropHealthAssessed -> String.format(
         reasonCropHealthAssessedTemplate,
-        reason.diseaseName ?: "—",
+        reason.diseaseName?.let { diseaseName(it) } ?: "—",
         nameFor(reason.risk),
     )
     ReasonOutcome.DeviceOffline -> reasonDeviceOffline
     ReasonOutcome.PestNotAssessed -> reasonPestNotAssessed
     is ReasonOutcome.PestAssessed -> String.format(
         reasonPestAssessedTemplate,
-        reason.pestName ?: "—",
+        reason.pestName?.let { pestName(it) } ?: "—",
         nameFor(reason.risk),
     )
     ReasonOutcome.RainExpectedSoon -> reasonRainExpectedSoon

@@ -5,12 +5,13 @@ import com.krishinirnay.BuildConfig
 import com.krishinirnay.core.llm.ChatApiService
 import com.krishinirnay.core.llm.local.LocalLlmApiService
 import com.krishinirnay.core.network.DiseaseApiService
+import com.krishinirnay.core.network.HealthApiService
 import com.krishinirnay.core.network.IrrigationApiService
 import com.krishinirnay.core.network.MarketApiService
 import com.krishinirnay.core.network.PestApiService
+import com.krishinirnay.core.network.SensorApiService
 import com.krishinirnay.core.network.ServerLocator
 import com.krishinirnay.core.network.ServerRedirectInterceptor
-import com.krishinirnay.core.network.SensorApiService
 import com.krishinirnay.core.network.WeatherApiService
 import dagger.Module
 import dagger.Provides
@@ -27,10 +28,8 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 
 /**
- * Tags the long-read-timeout client/Retrofit used *only* for the Local LLM.
- * Local inference legitimately takes tens of seconds, while every other
- * endpoint (weather, market, sensors) answers in ~1-2s and should fail fast —
- * so the two cannot share one timeout budget.
+ * Tags the client/Retrofit used *only* for the Local LLM: a streamed answer may
+ * take up to a minute in total, as long as words keep arriving.
  */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
@@ -52,18 +51,13 @@ annotation class ModelDownloadClient
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    /**
-     * OkHttp's defaults are 10s for connect/read/write. That is right for the
-     * fast endpoints but silently broke the Local LLM: the server can take
-     * ~20s+ to return a real locally-generated answer (measured), so Android
-     * gave up long before any reply existed and the farmer only ever saw a
-     * failure. See LOCAL_LLM_IMPLEMENTATION_REPORT.md.
-     */
     private const val DEFAULT_TIMEOUT_SECONDS = 15L
     // The server is on the local network: it answers at once or not at all, and
     // a fast failure lets ServerLocator find it on Wi-Fi without a long wait.
     private const val CONNECT_TIMEOUT_SECONDS = 5L
-    private const val LOCAL_LLM_READ_TIMEOUT_SECONDS = 150L
+    // The server gives up on the model after 10 silent seconds and says so; this only has to outlast that.
+    private const val LOCAL_LLM_READ_TIMEOUT_SECONDS = 15L
+    private const val LOCAL_LLM_CALL_TIMEOUT_SECONDS = 60L
 
     // A 500MB+ model over a slow/unreliable connection can legitimately take
     // many minutes — this is a one-time explicit download the farmer
@@ -137,7 +131,7 @@ object NetworkModule {
     ): OkHttpClient {
         return okHttpClient.newBuilder()
             .readTimeout(LOCAL_LLM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .callTimeout(LOCAL_LLM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(LOCAL_LLM_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
     }
 
@@ -194,6 +188,10 @@ object NetworkModule {
             DiseaseApiService::class.java
         )
     }
+
+    @Provides
+    @Singleton
+    fun provideHealthApiService(retrofit: Retrofit): HealthApiService = retrofit.create(HealthApiService::class.java)
 
     @Provides
     @Singleton

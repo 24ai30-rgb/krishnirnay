@@ -442,7 +442,10 @@ class ChatbotViewModelTest {
             vm.onInputChange("kapus la pani kadhi dyayacha")
             vm.sendMessage()
 
-            val expected = com.krishinirnay.core.designsystem.strings.appStringsFor("en").localAiBothUnavailable
+            val strings = com.krishinirnay.core.designsystem.strings.appStringsFor("en")
+            // The honest reason first, then what the app knows without any AI: today's decision.
+            val expected = strings.localAiBothUnavailable + "\n\n" +
+                com.krishinirnay.core.explain.DecisionExplainer.explainText(fieldState().decision, strings)
             assertEquals(expected, vm.uiState.value.messages.last().text)
             assertTrue(vm.uiState.value.messages.last().isError)
         }

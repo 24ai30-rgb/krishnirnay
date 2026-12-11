@@ -71,7 +71,7 @@ Success — `200`. `detections` is sorted by confidence (0–1), boxes are in pi
   "model_version": "pest-v2",
   "detected": true,
   "count": 1,
-  "top_detection": { "class_id": 9, "class_name": "corn_borer", "confidence": 0.91, "bounding_box": { "x1": 40.0, "y1": 52.5, "x2": 210.0, "y2": 180.0 } },
+  "top_detection": { "class_id": 9, "class_name": "army_worm", "confidence": 0.91, "bounding_box": { "x1": 40.0, "y1": 52.5, "x2": 210.0, "y2": 180.0 } },
   "detections": [ "..." ]
 }
 ```

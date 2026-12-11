@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app may hand to other apps: camera target files and files the farmer shares. -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+    <files-path name="diary" path="diary/" />
+</paths>

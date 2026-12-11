@@ -2,6 +2,7 @@ package com.krishinirnay.feature.chatbot
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.data.model.FieldState
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.repository.FieldStateRepository
@@ -165,7 +166,9 @@ class ChatbotViewModel @Inject constructor(
                                 // The honest reason, never the streamed-so-far
                                 // (unvalidated) partial text — see
                                 // LocalLlmStreamEvent's own doc comment.
-                                localAiUnavailableMessage(strings)
+                                // What the app knows without any AI still helps: today's decision and why.
+                                localAiUnavailableMessage(strings) + "\n\n" +
+                                    DecisionExplainer.explainText(fieldStateRepository.fieldState.value.decision, strings)
                             }
                             updateMessage(assistantMessageId) {
                                 it.copy(text = finalText, isGenerating = false, isError = finalText != event.answer)
@@ -255,9 +258,9 @@ class ChatbotViewModel @Inject constructor(
     private fun resolveKeywordReply(text: String, strings: AppStrings): String? {
         val field = fieldStateRepository.fieldState.value
         return when {
-            matchesAny(text, "weather", "rain", "wind", "मौसम", "बारिश", "हवा") -> weatherReply(strings)
-            matchesAny(text, "soil", "moisture", "मिट्टी", "नमी") -> soilMoistureReply(field, strings)
-            matchesAny(text, "should i do", "what to do", "advice", "क्या करना", "सलाह", "क्या करें") -> adviceReply(field, strings)
+            matchesAny(text, "weather", "rain", "wind", "मौसम", "बारिश", "हवा", "पाऊस") -> weatherReply(strings)
+            matchesAny(text, "soil", "moisture", "मिट्टी", "नमी", "माती", "ओलावा") -> soilMoistureReply(field, strings)
+            matchesAny(text, "should i do", "what to do", "advice", "क्या करना", "सलाह", "क्या करें", "सल्ला", "काय कर") -> adviceReply(field, strings)
             matchesAny(text, "scheme", "योजना") -> schemesReply(strings)
             else -> null
         }
@@ -267,6 +270,7 @@ class ChatbotViewModel @Inject constructor(
 
     private fun weatherReply(strings: AppStrings): String {
         val weather = weatherRepository.weather.value
+        if (weather.status == DataSourceStatus.UNAVAILABLE || weather.status == DataSourceStatus.LOADING) return strings.weatherUnavailableMessage
         return String.format(strings.chatbotWeatherReplyTemplate, weather.rainInHoursLabel, weather.rainChancePct, weather.windKph)
     }
 

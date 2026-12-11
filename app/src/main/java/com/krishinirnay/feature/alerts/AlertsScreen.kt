@@ -1,14 +1,5 @@
 package com.krishinirnay.feature.alerts
 
-import com.krishinirnay.core.designsystem.motion.enterStagger
-import com.krishinirnay.core.designsystem.components.RiskBadgeSize
-import com.krishinirnay.core.designsystem.components.RiskBadge
-import com.krishinirnay.core.designsystem.components.AnimatedNumber
-import com.krishinirnay.core.designsystem.components.HeroCard
-import kotlin.math.roundToInt
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Icon
@@ -34,17 +25,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.common.toRelativeLabel
 import com.krishinirnay.core.data.model.Alert
 import com.krishinirnay.core.data.model.RiskLevel
-import com.krishinirnay.core.designsystem.components.EmptyState
-import com.krishinirnay.core.designsystem.components.KnCard
+import com.krishinirnay.core.designsystem.components.AnimatedNumber
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
+import com.krishinirnay.core.designsystem.components.EmptyState
+import com.krishinirnay.core.designsystem.components.HeroCard
+import com.krishinirnay.core.designsystem.components.KnCard
+import com.krishinirnay.core.designsystem.components.RiskBadge
+import com.krishinirnay.core.designsystem.components.RiskBadgeSize
+import com.krishinirnay.core.designsystem.components.SpeakButton
+import com.krishinirnay.core.designsystem.motion.enterStagger
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.messageFor
+import com.krishinirnay.core.designsystem.strings.titleFor
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
+import kotlin.math.roundToInt
 
 @Composable
 fun AlertsScreen(
@@ -119,14 +120,16 @@ private fun AlertRow(alert: Alert, modifier: Modifier = Modifier) {
                 Icon(Icons.Rounded.Notifications, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
             }
             Spacer(Modifier.size(11.dp))
-            Column {
-                Text(alert.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Column(Modifier.weight(1f)) {
+                Text(strings.titleFor(alert), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(strings.messageFor(alert), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     text = alert.timestamp.toRelativeLabel(strings),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            SpeakButton(strings.titleFor(alert) + ". " + strings.messageFor(alert))
         }
     }
 }

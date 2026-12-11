@@ -5,7 +5,7 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-from app.services.photo_gate import shows_pest
+from app.services.photo_gate import MIN_PEST, PhotoRejected, pest_score
 
 # ============================================================
 # MODEL
@@ -28,19 +28,26 @@ MODEL_PATH = BASE_DIR / "models" / "best.onnx"
 
 IMG_SIZE = 640
 CONF_THRESHOLD = 0.25
+# Below this no pest is named: on 452 held-out photos answers above it are 92 % right, the 27 below only half.
+MIN_CONFIDENCE = 0.5
+# The photo check is this sure there is an insect (no leaf photo without one scored that high) but the
+# detector knows none.
+SURE_INSECT = 0.5
 IOU_THRESHOLD = 0.7
 
+# The first version showed every pest under the name of the one before it in IP102's list: the list counts from 1,
+# the photo labels count from 0. Aphids were called "army worm". Checked against classes.txt and the photos.
 CLASS_NAMES = {
-    0: "army_worm",
-    1: "cicadella_viridis",
-    2: "rice_shell_pest",
-    3: "mole_cricket",
-    4: "red_spider",
-    5: "cabbage_army_worm",
-    6: "beet_fly",
-    7: "alfalfa_plant_bug",
-    8: "peach_borer",
-    9: "corn_borer",
+    0: "aphids",
+    1: "mirid_bug",
+    2: "yellow_rice_borer",
+    3: "wireworm",
+    4: "corn_borer",
+    5: "beet_army_worm",
+    6: "flea_beetle",
+    7: "tarnished_plant_bug",
+    8: "english_grain_aphid",
+    9: "army_worm",
 }
 
 
@@ -108,7 +115,8 @@ def predict_pests(image_bytes: bytes) -> dict:
     image = Image.open(BytesIO(image_bytes)).convert("RGB")
     orig_w, orig_h = image.size
     # The detector "finds" a pest on most clean leaves; only trust it when there is an insect to find.
-    pest_visible = shows_pest(image)
+    insect = pest_score(image)
+    pest_visible = insect >= MIN_PEST
 
     padded, scale, pad_x, pad_y = _letterbox(image)
     input_tensor = (np.array(padded, dtype=np.float32) / 255.0).transpose(2, 0, 1)[None, ...]
@@ -159,6 +167,11 @@ def predict_pests(image_bytes: bytes) -> dict:
     detections.sort(key=lambda item: item["confidence"], reverse=True)
 
     top_detection = detections[0] if detections else None
+
+    # An insect is clearly there but it is none of the ten, or the model is guessing: "no pest" and a guessed
+    # name are both wrong answers.
+    if (top_detection and top_detection["confidence"] < MIN_CONFIDENCE) or (not top_detection and insect >= SURE_INSECT):
+        raise PhotoRejected("unknown_pest", "There may be an insect here, but not one this model is sure about.")
 
     return {
         "model": "YOLOv8",

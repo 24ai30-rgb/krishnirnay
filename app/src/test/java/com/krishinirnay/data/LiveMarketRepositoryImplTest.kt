@@ -9,14 +9,18 @@ import com.krishinirnay.core.data.model.MarketState
 import com.krishinirnay.core.data.model.MarketTrend
 import com.krishinirnay.core.data.network.LiveMarketRepositoryImpl
 import com.krishinirnay.core.data.repository.ProfileRepository
+import com.krishinirnay.core.market.PriceSpan
+import com.krishinirnay.core.market.PriceTrends
 import com.krishinirnay.core.network.MarketApiService
 import com.krishinirnay.core.network.dto.MandiRecordDto
 import com.krishinirnay.core.network.dto.MarketResponseDto
+import com.krishinirnay.core.network.dto.PricePointDto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -305,5 +309,45 @@ class LiveMarketRepositoryImplTest {
 
         assertEquals(DataSourceStatus.UNAVAILABLE, repo.market.value.status)
         assertNull(repo.market.value.currentPricePerQuintal)
+    }
+
+    @Test
+    fun `days already seen stay on the phone when the server has forgotten them`() = runTest(UnconfinedTestDispatcher()) {
+        val api = mockk<MarketApiService>()
+        val profileRepository = mockk<ProfileRepository>()
+        every { profileRepository.profile } returns MutableStateFlow(profileWithCrop("Cotton"))
+        val today = LocalDate.now()
+        fun answer(day: LocalDate, price: Float) = Response.success(
+            MarketResponseDto(
+                crop = "Cotton", current_price_per_quintal = price, source = "t",
+                history = listOf(PricePointDto("Nagpur", null, day.toString(), price), PricePointDto("Nagpur", null, "bad date", 1f)),
+            ),
+        )
+        coEvery { api.getMarketPrice(any(), any(), any()) } returnsMany listOf(answer(today.minusDays(7), 7000f), answer(today, 7420f))
+        val dir = createTempDir()
+
+        val repo = LiveMarketRepositoryImpl(backgroundScope, api, profileRepository, realCache(dir))
+        repo.refresh()
+
+        assertEquals(listOf(7000f, 7420f), repo.market.value.history.map { it.price })
+        assertEquals(6, PriceTrends.changePct(repo.market.value.history, "Nagpur", null, PriceSpan.WEEK, today))
+    }
+
+    @Test
+    fun `another crop's old price is never shown for the new crop`() = runTest(UnconfinedTestDispatcher()) {
+        val api = mockk<MarketApiService>()
+        val profileRepository = mockk<ProfileRepository>()
+        val profile = MutableStateFlow(profileWithCrop("Cotton"))
+        every { profileRepository.profile } returns profile
+        coEvery { api.getMarketPrice("Cotton", any(), any()) } returns
+            Response.success(MarketResponseDto(crop = "Cotton", current_price_per_quintal = 7200f, source = "t"))
+        coEvery { api.getMarketPrice("Onion", any(), any()) } throws java.io.IOException("offline")
+
+        val repo = LiveMarketRepositoryImpl(backgroundScope, api, profileRepository, noopCache())
+        profile.value = profileWithCrop("Onion")
+
+        assertEquals("Onion", repo.market.value.crop)
+        assertNull(repo.market.value.currentPricePerQuintal)
+        assertEquals(DataSourceStatus.UNAVAILABLE, repo.market.value.status)
     }
 }

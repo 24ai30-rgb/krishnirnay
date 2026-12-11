@@ -4,15 +4,21 @@ import android.util.Log
 import com.krishinirnay.core.common.ApplicationScope
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.timeout
 import kotlinx.coroutines.launch
 
 private const val TAG = "KRISHI_AI_PROVIDER"
+private val SILENCE_LIMIT = 10.seconds
 
 /**
  * The "clean AI provider abstraction" Phase 5 asks for:
@@ -98,16 +104,22 @@ class AiProviderCoordinator @Inject constructor(
         return result
     }
 
+    @OptIn(FlowPreview::class)
     override fun askStream(message: String, context: LocalLlmContextDto): Flow<LocalLlmStreamEvent> {
         // Reflects the provider actually used for THIS call, not a stale
         // value from the last refreshStatus() — a farmer who waited out a
         // brief server hiccup should not be stuck labelled NONE forever.
-        return if (onDeviceProvider.status.value == LocalLlmStatus.READY) {
+        val answer = if (onDeviceProvider.status.value == LocalLlmStatus.READY) {
             _activeProviderKind.value = AiProviderKind.ON_DEVICE
             onDeviceProvider.askStream(message, context)
         } else {
             _activeProviderKind.value = AiProviderKind.SERVER
             serverProvider.askStream(message, context)
+        }
+        // 10 silent seconds = no answer: the farmer gets the app's own explanation instead of a spinner.
+        return answer.timeout(SILENCE_LIMIT).catch { error ->
+            if (error !is TimeoutCancellationException) throw error
+            emit(LocalLlmStreamEvent.Final(success = false, answer = null, error = "timeout", elapsedMs = null))
         }
     }
 
