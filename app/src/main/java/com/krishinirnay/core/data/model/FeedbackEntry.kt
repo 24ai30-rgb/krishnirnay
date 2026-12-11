@@ -34,4 +34,8 @@ data class FeedbackEntry(
     val notes: String? = null,
     /** Id of the Audit Trail event this feedback is a follow-up to; null for feedback given without one. */
     val auditEventId: String? = null,
+    /** [DecisionOutput.decisionId] of the decision this is about; null in entries from before ids existed. */
+    val decisionId: String? = null,
+    /** Given in Mock Mode: shown only there, never mixed with real feedback. */
+    val demo: Boolean = false,
 )

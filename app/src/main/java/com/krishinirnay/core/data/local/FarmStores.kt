@@ -4,6 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.krishinirnay.core.common.ApplicationScope
 import com.krishinirnay.core.fertilizer.SoilHealthCard
+import com.krishinirnay.core.followup.FollowUp
+import com.krishinirnay.core.privacy.PrivacyChoices
 import com.krishinirnay.core.sensor.SensorHealthState
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,6 +32,11 @@ class FarmStores @Inject constructor(
 
     /** Newest last. Real and demo waterings are kept apart by [WateringRecord.demo]. */
     val waterings = store("waterings_v1", ListSerializer(WateringRecord.serializer()), emptyList())
+
+    /** Decisions the app will ask "Did it work?" about. */
+    val followUps = store("follow_ups_v1", ListSerializer(FollowUp.serializer()), emptyList())
+
+    val privacy = store("privacy_choices_v1", PrivacyChoices.serializer(), PrivacyChoices())
 
     companion object {
         const val MAX_WATERINGS = 200

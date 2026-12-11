@@ -121,7 +121,7 @@ private fun LiveMonitoringContent(
                         text = if (uiState.isOnline) strings.dashboardDeviceOnline else strings.dashboardDeviceOffline,
                         style = MaterialTheme.typography.titleSmall,
                         color = Color.White,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )

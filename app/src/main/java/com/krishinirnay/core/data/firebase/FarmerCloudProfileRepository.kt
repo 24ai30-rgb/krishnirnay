@@ -42,6 +42,17 @@ class FarmerCloudProfileRepository @Inject constructor(
         Unit
     }
 
+    /** The whole document as it is stored online, for "Download my data"; an empty map when there is none. */
+    suspend fun rawDocument(uid: String): Result<Map<String, Any?>> = runCatching {
+        firestore.collection(COLLECTION).document(uid).get().await().data.orEmpty()
+    }
+
+    /** Waits for the server: offline this does not finish, so callers set a time limit. */
+    suspend fun delete(uid: String): Result<Unit> = runCatching {
+        firestore.collection(COLLECTION).document(uid).delete().await()
+        Unit
+    }
+
     /** Returns the farmer's saved profile, or null if this account has no cloud document yet (never fabricated). */
     suspend fun fetchProfile(uid: String): FarmerProfile? = runCatching {
         val snapshot = firestore.collection(COLLECTION).document(uid).get().await()

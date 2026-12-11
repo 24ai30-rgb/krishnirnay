@@ -90,7 +90,7 @@ fun AlertsScreen(
                                 style = MaterialTheme.typography.titleLarge,
                                 color = Color.White,
                                 modifier = Modifier.weight(1f),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             if (highCount > 0) RiskBadge(level = RiskLevel.HIGH, size = RiskBadgeSize.Compact)

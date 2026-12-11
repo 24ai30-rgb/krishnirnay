@@ -1,6 +1,7 @@
 package com.krishinirnay.core.llm.local
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.os.StatFs
 import android.util.Log
 import com.krishinirnay.core.network.di.ModelDownloadClient
@@ -10,10 +11,10 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -32,6 +33,9 @@ private const val STORAGE_SAFETY_MARGIN = 1.2
 
 sealed interface ModelDownloadState {
     data object NotDownloaded : ModelDownloadState
+
+    /** The download was asked for on mobile data. It never starts there: this file would eat a month's data pack. */
+    data object WaitingForWifi : ModelDownloadState
     data class Downloading(val downloadedBytes: Long, val totalBytes: Long) : ModelDownloadState
     data object Downloaded : ModelDownloadState
     data class Failed(val reason: String) : ModelDownloadState
@@ -65,6 +69,9 @@ class OnDeviceModelManager @Inject constructor(
     )
     val downloadState: StateFlow<ModelDownloadState> = _downloadState.asStateFlow()
 
+    /** Any network Android counts as free of charge per byte: normally Wi-Fi. */
+    private fun onWifi(): Boolean = !context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+
     /** Free bytes actually available in this app's private storage right now — never guessed. */
     fun availableStorageBytes(): Long = StatFs(context.filesDir.path).let { it.availableBytes }
 
@@ -80,6 +87,11 @@ class OnDeviceModelManager @Inject constructor(
     suspend fun download(downloadUrl: String) {
         if (downloadUrl.isBlank()) {
             _downloadState.value = ModelDownloadState.Failed("No on-device model download URL is configured.")
+            return
+        }
+
+        if (!onWifi()) {
+            _downloadState.value = ModelDownloadState.WaitingForWifi
             return
         }
 

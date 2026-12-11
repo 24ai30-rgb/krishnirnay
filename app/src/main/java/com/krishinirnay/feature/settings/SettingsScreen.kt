@@ -1,6 +1,5 @@
 package com.krishinirnay.feature.settings
 
-import com.krishinirnay.core.data.model.ThemeMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,14 +36,26 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.data.model.AppMode
+import com.krishinirnay.core.data.model.ThemeMode
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
+import com.krishinirnay.core.designsystem.components.KnButton
+import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.offlineAiDownload
+import com.krishinirnay.core.designsystem.strings.offlineAiNeedsWifi
+import com.krishinirnay.core.designsystem.strings.offlineAiProgress
+import com.krishinirnay.core.designsystem.strings.offlineAiReady
+import com.krishinirnay.core.designsystem.strings.offlineAiRemove
+import com.krishinirnay.core.designsystem.strings.offlineAiTitle
+import com.krishinirnay.core.designsystem.strings.offlineAiWhat
+import com.krishinirnay.core.designsystem.strings.privacyTitle
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
 import com.krishinirnay.core.llm.local.AiProviderKind
 import com.krishinirnay.core.llm.local.LocalLlmStatus
 import com.krishinirnay.core.llm.local.ModelDownloadState
+import com.krishinirnay.feature.privacy.MyDataCard
 
 @Composable
 fun SettingsScreen(
@@ -141,12 +154,9 @@ fun SettingsScreen(
                 }
             }
 
-            // ON-DEVICE AI MODEL (Phase 5 Part 3) — English-only copy for now
-            // (not yet threaded through LocalAppStrings like the rest of this
-            // screen); this section is new, so localizing it is a follow-up,
-            // not a regression.
+            // ON-DEVICE AI MODEL: optional, Wi-Fi only, size shown before it starts
             Spacer(Modifier.size(20.dp))
-            SectionLabel("Offline AI Model")
+            SectionLabel(strings.offlineAiTitle)
             KnCard {
                 OnDeviceModelSection(
                     state = uiState.onDeviceModelState,
@@ -176,6 +186,11 @@ fun SettingsScreen(
                     DiagnosticStatusRow(strings.localAiDiagnosticsChatEndpointAvailable, d.chatEndpointAvailable.toDiagnosticState())
                 }
             }
+
+            // PRIVACY
+            Spacer(Modifier.size(20.dp))
+            SectionLabel(strings.privacyTitle)
+            MyDataCard()
 
             // ADVANCED
             Spacer(Modifier.size(20.dp))
@@ -294,67 +309,38 @@ private fun DiagnosticStatusRow(label: String, state: DiagnosticState) {
     }
 }
 
-/**
- * Lets a farmer explicitly download the on-device model (see
- * OnDeviceModelManager/MediaPipeOnDeviceLlmProvider) so Local AI keeps
- * working even with the PC/FastAPI/Ollama completely off — never triggered
- * automatically, and every state (including a real failure reason, e.g.
- * "not enough storage") is shown honestly rather than a spinner that never
- * resolves.
- */
+/** Started only by the farmer, on Wi-Fi, with the size said first. A failure shows its real reason. */
 @Composable
 private fun OnDeviceModelSection(
     state: ModelDownloadState,
     onDownload: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Text(
-        "Run AI directly on this phone — no PC or internet connection required once downloaded.",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    val s = LocalAppStrings.current
+    Text(s.offlineAiWhat, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.size(12.dp))
     when (state) {
-        is ModelDownloadState.NotDownloaded -> {
-            OutlinedButton(onClick = onDownload, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                Text("Download offline AI model (~500 MB)")
-            }
+        ModelDownloadState.NotDownloaded -> KnButton(s.offlineAiDownload, onDownload, Modifier.fillMaxWidth(), KnButtonStyle.Secondary, icon = Icons.Rounded.Wifi)
+        ModelDownloadState.WaitingForWifi -> {
+            Text(s.offlineAiNeedsWifi, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.size(8.dp))
+            KnButton(s.offlineAiDownload, onDownload, Modifier.fillMaxWidth(), KnButtonStyle.Secondary, icon = Icons.Rounded.Wifi)
         }
         is ModelDownloadState.Downloading -> {
             val progress = if (state.totalBytes > 0) state.downloadedBytes.toFloat() / state.totalBytes else 0f
-            Text(
-                "Downloading… ${(progress * 100).toInt()}%",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Text(s.offlineAiProgress(state.downloadedBytes, state.totalBytes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.size(8.dp))
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            androidx.compose.material3.LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
         }
-        is ModelDownloadState.Downloaded -> {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    "Offline AI model ready",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = KrishiTheme.colors.riskLow,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    "Remove",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.clickable(onClick = onDelete),
-                )
-            }
+        ModelDownloadState.Downloaded -> {
+            Text(s.offlineAiReady, style = MaterialTheme.typography.bodyLarge, color = KrishiTheme.colors.riskLow)
+            Spacer(Modifier.size(8.dp))
+            KnButton(s.offlineAiRemove, onDelete, Modifier.fillMaxWidth(), KnButtonStyle.Secondary, icon = Icons.Rounded.Delete)
         }
         is ModelDownloadState.Failed -> {
-            Text(state.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(state.reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             Spacer(Modifier.size(8.dp))
-            OutlinedButton(onClick = onDownload, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                Text("Retry download")
-            }
+            KnButton(s.actionRetry, onDownload, Modifier.fillMaxWidth(), KnButtonStyle.Secondary, icon = Icons.Rounded.Wifi)
         }
     }
 }

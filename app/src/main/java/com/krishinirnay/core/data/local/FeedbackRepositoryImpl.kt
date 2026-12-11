@@ -37,6 +37,11 @@ class FeedbackRepositoryImpl @Inject constructor(
         _entries.value = loaded
     }
 
+    override suspend fun load(): List<FeedbackEntry> {
+        initialLoad.await()
+        return _entries.value
+    }
+
     override suspend fun record(entry: FeedbackEntry) {
         initialLoad.await()
         // One writer at a time: two records made together would otherwise both build on the same list and lose one.

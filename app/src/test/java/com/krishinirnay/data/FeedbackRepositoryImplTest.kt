@@ -1,6 +1,8 @@
 package com.krishinirnay.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.krishinirnay.core.data.local.FeedbackRepositoryImpl
 import com.krishinirnay.core.data.local.FeedbackStore
 import com.krishinirnay.core.data.model.FeedbackAction
@@ -93,6 +95,22 @@ class FeedbackRepositoryImplTest {
 
         val restarted = FeedbackRepositoryImpl(backgroundScope, store)
         assertEquals("Rain came late", restarted.entries.value.single().notes)
+    }
+
+    @Test
+    fun `feedback saved before decision ids existed is still read`() = runTest(UnconfinedTestDispatcher()) {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(UnconfinedTestDispatcher()),
+            produceFile = { File(createTempDir(), "old.preferences_pb") },
+        )
+        dataStore.edit {
+            it[stringPreferencesKey("feedback_entries")] = """[{"id":"1","timestampMillis":0,"crop":"Wheat","cropStage":null,""" +
+                """"recommendation":"IrrigateWaterHigh","actionTaken":"YES","result":"CROP_IMPROVED","notes":null}]"""
+        }
+        val old = FeedbackRepositoryImpl(backgroundScope, FeedbackStore(dataStore)).load().single()
+        assertEquals(FeedbackResult.CROP_IMPROVED, old.result)
+        assertEquals(null, old.decisionId)
+        assertEquals(false, old.demo)
     }
 
     @Test

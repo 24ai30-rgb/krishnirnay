@@ -6,6 +6,14 @@
     <!-- For SpeechRecognizerManager, wired into ChatbotScreen's mic button. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Only after the farmer switches "Use my location" on; the app works without it. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- "Did it work?", storm and crop-loss reminders. Asked for on the consent screen; the app works without it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Apps this one opens or asks for; without this Android 11+ pretends they are not installed. -->
     <queries>
         <package android:name="in.farmguide.farmerapp.central" />
@@ -36,6 +44,10 @@
             </intent-filter>
 
         </activity>
+
+        <receiver
+            android:name=".core.notify.FollowUpReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

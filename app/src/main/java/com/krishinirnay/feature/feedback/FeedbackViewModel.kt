@@ -3,6 +3,7 @@ package com.krishinirnay.feature.feedback
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.krishinirnay.core.audit.AuditRepository
+import com.krishinirnay.core.data.model.AppMode
 import com.krishinirnay.core.data.model.FeedbackAction
 import com.krishinirnay.core.data.model.FeedbackEntry
 import com.krishinirnay.core.data.model.FeedbackResult
@@ -44,6 +45,8 @@ class FeedbackViewModel @Inject constructor(
             auditEventId = auditRepository.events.value.firstOrNull {
                 !it.isSimulation && it.decision.recommendation == field.decision.recommendation.toString()
             }?.eventId,
+            decisionId = field.decision.decisionId.ifBlank { null },
+            demo = field.dataSource == AppMode.MOCK,
         )
         viewModelScope.launch { feedbackRepository.record(entry) }
     }

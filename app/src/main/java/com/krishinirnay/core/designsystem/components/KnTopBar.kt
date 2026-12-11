@@ -67,7 +67,7 @@ fun KnTopBar(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
@@ -102,14 +102,13 @@ fun KnTopBar(
 }
 
 
-/** 40dp circular surface button used by every top bar — reads as a tappable chip, not a bare glyph. */
+/** 48dp circular surface button used by every top bar — reads as a tappable chip, not a bare glyph. */
 @Composable
 internal fun TopBarIconButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     androidx.compose.material3.IconButton(
         onClick = onClick,
         modifier = Modifier
-            .padding(horizontal = 2.dp)
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surface),
         content = content,

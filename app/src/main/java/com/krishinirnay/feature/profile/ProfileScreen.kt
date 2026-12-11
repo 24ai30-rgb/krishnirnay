@@ -1,9 +1,5 @@
 package com.krishinirnay.feature.profile
 
-import com.krishinirnay.core.designsystem.theme.KrishiTheme
-import com.krishinirnay.core.designsystem.motion.enterStagger
-import com.krishinirnay.core.designsystem.components.HeroCard
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,15 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Landscape
-import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Spa
@@ -46,13 +40,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.krishinirnay.core.data.model.FarmerProfile
+import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnCard
 import com.krishinirnay.core.designsystem.components.ProfileCompletionCard
+import com.krishinirnay.core.designsystem.motion.enterStagger
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.tr
+import com.krishinirnay.core.designsystem.theme.KrishiTheme
 
 @Composable
 fun ProfileScreen(
@@ -105,7 +104,7 @@ fun ProfileScreen(
                     MenuRow(Icons.Rounded.Sensors, c.info, c.infoContainer, strings.profileMyEquipment, onNavigateToEquipment)
                     MenuRow(Icons.Rounded.Description, c.secondary, c.secondaryContainer, strings.profileMyDocuments, onNavigateToDocuments)
                     MenuRow(Icons.Rounded.AccountBalance, c.accent, c.accentContainer, strings.dashboardQaSchemes, onNavigateToSchemes)
-                    MenuRow(Icons.Rounded.History, c.info, c.infoContainer, "Decision history", onNavigateToAuditHistory, subtitle = "How each recommendation was made")
+                    MenuRow(Icons.Rounded.History, c.info, c.infoContainer, strings.tr("Decision history", "फैसलों का इतिहास", "निर्णयांचा इतिहास"), onNavigateToAuditHistory, subtitle = strings.tr("How each decision was made", "हर फैसला कैसे हुआ", "प्रत्येक निर्णय कसा झाला"))
                     MenuRow(Icons.Rounded.Settings, c.riskUnknown, c.riskUnknownContainer, strings.settings, onNavigateToSettings)
                     MenuRow(Icons.Rounded.Language, c.secondary, c.secondaryContainer, strings.settingsLanguage, onNavigateToSettings, showDivider = false)
                 }
@@ -131,13 +130,13 @@ private fun ProfileHeaderCard(profile: FarmerProfile, farmSizeTemplate: String) 
             }
             Spacer(Modifier.size(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(profile.name, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(profile.name, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(profile.phone, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
                 Text(
                     text = "${profile.location} · ${String.format(farmSizeTemplate, formatAcres(profile.farmSizeAcres))}",
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -176,7 +175,7 @@ private fun MenuRow(
             }
             Spacer(Modifier.size(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

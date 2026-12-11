@@ -85,7 +85,7 @@ fun CropAdvisoryScreen(
                             text = strings.advisoryAiAdvice.uppercase(),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White.copy(alpha = 0.85f),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -43,6 +44,8 @@ import com.krishinirnay.feature.monitoring.LiveMonitoringScreen
 import com.krishinirnay.feature.offline.OfflineModeScreen
 import com.krishinirnay.feature.onboarding.OnboardingScreen
 import com.krishinirnay.feature.pest.PestDetectionScreen
+import com.krishinirnay.feature.privacy.ConsentScreen
+import com.krishinirnay.feature.privacy.PrivacyViewModel
 import com.krishinirnay.feature.profile.MyDocumentsScreen
 import com.krishinirnay.feature.profile.ProfileScreen
 import com.krishinirnay.feature.schemes.SchemesScreen
@@ -66,7 +69,10 @@ fun KrishiNavGraph(
     modifier: Modifier = Modifier,
 ) {
     AppStringsProvider {
-        KrishiNavGraphContent(modifier)
+        val privacy: PrivacyViewModel = hiltViewModel()
+        // Nothing is drawn for the moment it takes to read the saved answer.
+        val choices = privacy.choices.collectAsStateWithLifecycle().value ?: return@AppStringsProvider
+        if (choices.agreedAtMillis == null) ConsentScreen(privacy) else KrishiNavGraphContent(modifier)
     }
 }
 

@@ -93,6 +93,9 @@ fun AppStrings.diseaseName(raw: String): String {
     return "$crop: " + tr(disease.first, disease.second, disease.third)
 }
 
+/** The farmer's crop in their language; what they typed when the app does not know it. */
+fun AppStrings.cropName(typed: String?): String? = typed?.takeIf { it.isNotBlank() }?.let { Crop.from(it)?.let(::nameFor) ?: it }
+
 fun AppStrings.pestName(raw: String): String {
     val pest = pests[raw.replace(' ', '_').lowercase()] ?: return raw.replace('_', ' ').replaceFirstChar { it.uppercase() }
     return tr(pest.first, pest.second, pest.third)

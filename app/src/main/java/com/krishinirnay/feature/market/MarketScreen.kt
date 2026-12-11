@@ -155,7 +155,7 @@ private fun MarketContent(
                         strings.marketBestAvailable.uppercase(),
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
@@ -187,7 +187,7 @@ private fun MarketContent(
                         Icon(icon, contentDescription = null, tint = c.onLime, modifier = Modifier.size(16.dp))
                         marketTrendLabel(market.trend, strings)?.let {
                             Spacer(Modifier.size(6.dp))
-                            Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.onLime, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.onLime, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -277,7 +277,7 @@ fun NearestMandisCard(market: MarketState) {
 @Composable
 private fun PriceStat(label: String, price: Float, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text("₹${price.roundToInt()}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -286,7 +286,7 @@ private fun PriceStat(label: String, price: Float, modifier: Modifier = Modifier
 private fun MandiRow(mandi: MandiPrice, farmerDistrict: String, strings: AppStrings) {
     KnCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(mandi.market, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(mandi.market, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 text = mandi.modalPricePerQuintal?.let { "₹${it.toInt()}" } ?: "-",
                 style = MaterialTheme.typography.titleMedium,

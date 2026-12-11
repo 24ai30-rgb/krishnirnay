@@ -1,5 +1,7 @@
 package com.krishinirnay.core.designsystem.strings
 
+import com.krishinirnay.core.data.model.IrrigationMethod
+
 val AppStrings.soilTypeQuestion get() = tr("Which soil do you have?", "आपकी मिट्टी कैसी है?", "तुमची माती कशी आहे?")
 val AppStrings.soilFeelHint get() = tr(
     "Red or river soil? Pick what it feels like in your hand.",
@@ -65,3 +67,13 @@ val AppStrings.calibrationRefused get() = tr(
     "उपकरण ने सेव नहीं किया। फिर कोशिश करें।",
     "उपकरणाने सेव्ह केले नाही. पुन्हा प्रयत्न करा.",
 )
+
+fun AppStrings.nameFor(method: IrrigationMethod): String = when (method) {
+    IrrigationMethod.RAIN_FED -> farmSetupIrrigationRainFed
+    IrrigationMethod.IRRIGATED -> farmSetupIrrigationIrrigated
+    IrrigationMethod.DRIP -> farmSetupIrrigationDrip
+    IrrigationMethod.SPRINKLER -> farmSetupIrrigationSprinkler
+    IrrigationMethod.OTHER -> farmSetupIrrigationOther
+}
+
+fun AppStrings.acresText(acres: String): String = tr("$acres acres", "$acres एकड़", "$acres एकर")

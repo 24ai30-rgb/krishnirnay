@@ -38,6 +38,7 @@ import com.krishinirnay.core.waterbalance.Watering
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -168,12 +169,13 @@ class FieldDecisionResolver @Inject constructor(
         val weather = weatherRepository.weather.value
         val rainOutlook = weather.toRainOutlook()
 
+        val scansCountFrom = sensors.timestamp.minus(SCAN_COUNTS_DAYS, ChronoUnit.DAYS)
         val input = DecisionInput(
             sensors = sensors,
             modelOutput = modelOutput,
-            diseaseResult = diseaseResult,
+            diseaseResult = diseaseResult?.takeIf { it.scannedAt > scansCountFrom },
             deviceOnline = deviceOnline,
-            pestResult = pestResult,
+            pestResult = pestResult?.takeIf { it.scannedAt > scansCountFrom },
             rainOutlook = rainOutlook,
             cropStage = cropStage,
             sensorProblems = sensorProblems,
@@ -204,6 +206,9 @@ class FieldDecisionResolver @Inject constructor(
         return decision.copy(decisionId = decisionIdFor(decision, LocalDate.now()))
     }
 }
+
+/** An old photo says little about the plants today. Not an agronomic limit: after a week the app asks for a new photo. */
+private const val SCAN_COUNTS_DAYS = 7L
 
 /** A reading after the checks, and what was wrong with the raw one. */
 data class CheckedReading(val sensors: SensorReading, val problems: List<SensorProblem>)

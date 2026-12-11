@@ -5,36 +5,51 @@ import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.krishinirnay.core.data.model.DataSourceStatus
 import com.krishinirnay.core.designsystem.components.DrillDownTopBar
+import com.krishinirnay.core.designsystem.components.KnButton
+import com.krishinirnay.core.designsystem.components.KnButtonStyle
 import com.krishinirnay.core.designsystem.components.KnCard
+import com.krishinirnay.core.designsystem.components.StatusBadge
+import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.callHelpline
+import com.krishinirnay.core.designsystem.strings.helplineNow
+import com.krishinirnay.core.designsystem.strings.helplineTitle
+import com.krishinirnay.core.designsystem.strings.ivrComingSoon
+import com.krishinirnay.core.designsystem.strings.ivrListenAgain
+import com.krishinirnay.core.designsystem.strings.ivrPreviewNote
+import com.krishinirnay.core.designsystem.strings.ivrTry
+import com.krishinirnay.core.designsystem.strings.ivrVoiceMissing
 import com.krishinirnay.core.designsystem.theme.KrishiTheme
+import com.krishinirnay.core.gov.GovService
+import com.krishinirnay.feature.field.CardHead
 import java.util.Locale
 
 private enum class IvrStep { WELCOME, LANGUAGE, MENU, ADVISORY }
@@ -127,6 +142,7 @@ fun IvrDemoScreen(
     val voice = remember { IvrVoice(context) }
     DisposableEffect(Unit) { onDispose { voice.shutdown() } }
 
+    val s = LocalAppStrings.current
     var step by remember { mutableStateOf(IvrStep.WELCOME) }
     var lang by remember { mutableStateOf(IvrLang.EN) }
     var selected by remember { mutableStateOf<IvrOption?>(null) }
@@ -137,12 +153,10 @@ fun IvrDemoScreen(
         voice.speak(text, tag)
     }
 
-    LaunchedEffect(Unit) { say(WELCOME_TEXT, "en-IN") }
-
     fun goBack() {
         when (step) {
             IvrStep.WELCOME -> onBack()
-            IvrStep.LANGUAGE -> { step = IvrStep.WELCOME; say(WELCOME_TEXT, "en-IN") }
+            IvrStep.LANGUAGE -> { step = IvrStep.WELCOME; voice.stop() }
             IvrStep.MENU -> { step = IvrStep.LANGUAGE; say(LANGUAGE_PROMPT, "en-IN") }
             IvrStep.ADVISORY -> { step = IvrStep.MENU; selected = null; say(menuPrompt(lang), lang.tag) }
         }
@@ -152,7 +166,7 @@ fun IvrDemoScreen(
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { DrillDownTopBar(title = "Farmer Voice Helpline", onBack = { goBack() }) },
+        topBar = { DrillDownTopBar(title = s.helplineTitle, onBack = { goBack() }) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -160,36 +174,43 @@ fun IvrDemoScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(KrishiTheme.colors.infoContainer, RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-            ) {
-                Text(
-                    "IVR DEMO — simulated helpline. Advisories are sample text, not live weather or mandi data.",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = KrishiTheme.colors.info,
-                )
+            if (step == IvrStep.WELCOME) {
+                KnCard(Modifier.fillMaxWidth()) {
+                    CardHead(Icons.Rounded.Call, GovService.HELPLINE.title, s.helplineNow)
+                    Text(s.helplineNow, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.size(12.dp))
+                    KnButton(s.callHelpline, { GovService.HELPLINE.open(context) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Call)
+                }
+                KnCard(Modifier.fillMaxWidth()) {
+                    CardHead(Icons.Rounded.Schedule, s.ivrComingSoon, s.ivrComingSoon + ". " + s.ivrPreviewNote, tint = KrishiTheme.colors.riskUnknown)
+                    Text(s.ivrPreviewNote, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.size(12.dp))
+                    KnButton(
+                        s.ivrTry, { step = IvrStep.LANGUAGE; say("$WELCOME_TEXT $LANGUAGE_PROMPT", "en-IN") },
+                        Modifier.fillMaxWidth(), KnButtonStyle.Secondary, icon = Icons.Rounded.PlayArrow,
+                    )
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusBadge(DataSourceStatus.MOCK)
+                    Text(s.ivrComingSoon, style = MaterialTheme.typography.labelLarge, color = KrishiTheme.colors.info)
+                }
             }
 
             when (step) {
-                IvrStep.WELCOME -> {
-                    InfoCard(WELCOME_TEXT)
-                    BigButton("Start") { step = IvrStep.LANGUAGE; say(LANGUAGE_PROMPT, "en-IN") }
-                }
+                IvrStep.WELCOME -> Unit
                 IvrStep.LANGUAGE -> {
                     InfoCard("Select language / भाषा चुनें / भाषा निवडा")
                     IvrLang.entries.forEach { l ->
-                        BigButton(l.label) { lang = l; step = IvrStep.MENU; say(menuPrompt(l), l.tag) }
+                        KnButton(l.label, { lang = l; step = IvrStep.MENU; say(menuPrompt(l), l.tag) }, Modifier.fillMaxWidth())
                     }
                 }
                 IvrStep.MENU -> {
                     InfoCard(menuPrompt(lang))
                     optionsFor(lang).forEach { o ->
-                        BigButton(o.title) { selected = o; step = IvrStep.ADVISORY; say(o.advisory, lang.tag) }
+                        KnButton(o.title, { selected = o; step = IvrStep.ADVISORY; say(o.advisory, lang.tag) }, Modifier.fillMaxWidth())
                     }
                 }
                 IvrStep.ADVISORY -> selected?.let { o ->
@@ -198,18 +219,9 @@ fun IvrDemoScreen(
                 }
             }
 
-            if (voice.fallbackUsed) {
-                Text(
-                    "Voice for this language is not installed on this device; using a fallback voice.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Spacer(Modifier.size(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { goBack() }, modifier = Modifier.weight(1f)) { Text("Back") }
-                Button(onClick = { voice.speak(spoken.first, spoken.second) }, modifier = Modifier.weight(1f)) { Text("Replay Voice") }
+            if (step != IvrStep.WELCOME) {
+                if (voice.fallbackUsed) Text(s.ivrVoiceMissing, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                KnButton(s.ivrListenAgain, { voice.speak(spoken.first, spoken.second) }, Modifier.fillMaxWidth(), KnButtonStyle.Secondary, icon = Icons.AutoMirrored.Rounded.VolumeUp)
             }
         }
     }
@@ -219,16 +231,5 @@ fun IvrDemoScreen(
 private fun InfoCard(text: String) {
     KnCard(modifier = Modifier.fillMaxWidth()) {
         Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-@Composable
-private fun BigButton(text: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(64.dp),
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
     }
 }

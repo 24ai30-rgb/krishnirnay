@@ -7,6 +7,8 @@ import com.krishinirnay.core.decision.ReasonOutcome.EstimatedMoisture
 import com.krishinirnay.core.decision.ReasonOutcome.SensorNotTrusted
 import com.krishinirnay.core.decision.RecommendationOutcome
 import com.krishinirnay.core.designsystem.strings.AppStrings
+import com.krishinirnay.core.designsystem.strings.diseaseName
+import com.krishinirnay.core.designsystem.strings.pestName
 import com.krishinirnay.core.designsystem.strings.sensorProblemText
 import com.krishinirnay.core.designsystem.strings.textFor
 import com.krishinirnay.core.designsystem.strings.tr
@@ -53,7 +55,8 @@ object DecisionExplainer {
     }
 }
 
-private fun AppStrings.sayWhatToDo(outcome: RecommendationOutcome): String = when (outcome) {
+/** The decision in one short, speakable sentence. */
+fun AppStrings.sayWhatToDo(outcome: RecommendationOutcome): String = when (outcome) {
     RecommendationOutcome.IrrigateSevere -> tr(
         "Water the crop now. The soil is very dry and the day is very hot.",
         "अभी पानी दें। मिट्टी बहुत सूखी है और गर्मी बहुत तेज़ है।",
@@ -121,14 +124,14 @@ private fun AppStrings.sayWhy(reason: ReasonOutcome): String? = when (reason) {
             else -> tr("The temperature is fine: $c °C.", "तापमान ठीक है: $c °C।", "तापमान ठीक आहे: $c °C.")
         }
     }
-    is ReasonOutcome.CropHealthAssessed -> reason.diseaseName?.let { name ->
+    is ReasonOutcome.CropHealthAssessed -> reason.diseaseName?.let { diseaseName(it) }?.let { name ->
         if (reason.risk == RiskLevel.LOW) {
             tr("The last leaf photo looks fine: $name.", "पिछली पत्ती की फोटो ठीक है: $name।", "मागील पानाचा फोटो ठीक आहे: $name.")
         } else {
             tr("The last leaf photo shows: $name.", "पिछली पत्ती की फोटो में दिखा: $name।", "मागील पानाच्या फोटोत दिसले: $name.")
         }
     }
-    is ReasonOutcome.PestAssessed -> reason.pestName?.let {
+    is ReasonOutcome.PestAssessed -> reason.pestName?.let { pestName(it) }?.let {
         tr("The last pest photo shows: $it.", "पिछली कीट फोटो में दिखा: $it।", "मागील कीड फोटोत दिसले: $it.")
     }
     ReasonOutcome.RainExpectedSoon -> tr("Rain is likely soon.", "जल्द बारिश हो सकती है।", "लवकरच पाऊस येऊ शकतो.")

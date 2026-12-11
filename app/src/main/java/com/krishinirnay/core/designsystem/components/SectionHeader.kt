@@ -17,8 +17,8 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
     Row(modifier = modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
-        if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action, maxLines = 1) }
+        if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action, maxLines = 2) }
     }
 }

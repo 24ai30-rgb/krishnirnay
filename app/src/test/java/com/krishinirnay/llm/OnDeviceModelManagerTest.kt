@@ -1,6 +1,7 @@
 package com.krishinirnay.llm
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.os.StatFs
 import com.krishinirnay.core.llm.local.ModelDownloadState
 import com.krishinirnay.core.llm.local.OnDeviceModelManager
@@ -8,6 +9,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.unmockkConstructor
+import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
@@ -36,12 +38,14 @@ class OnDeviceModelManagerTest {
 
     private lateinit var tempDir: File
     private lateinit var context: Context
+    private val connectivity = mockk<ConnectivityManager> { every { isActiveNetworkMetered } returns false }
 
     @Before
     fun setUp() {
         tempDir = kotlin.io.path.createTempDirectory("on_device_model_test").toFile()
         context = mockk()
         every { context.filesDir } returns tempDir
+        every { context.getSystemService(ConnectivityManager::class.java) } returns connectivity
         // StatFs is an Android SDK stub in plain JVM unit tests (see
         // app/build.gradle.kts's isReturnDefaultValues) — every real call
         // returns 0, which would make every download fail the storage
@@ -55,6 +59,16 @@ class OnDeviceModelManagerTest {
     fun tearDown() {
         tempDir.deleteRecursively()
         unmockkConstructor(StatFs::class)
+    }
+
+    @Test
+    fun `never downloads half a gigabyte over mobile data`() = runTest {
+        every { connectivity.isActiveNetworkMetered } returns true
+        val client = mockk<OkHttpClient>()
+        val manager = OnDeviceModelManager(context, client)
+        manager.download("http://127.0.0.1/model")
+        assertEquals(ModelDownloadState.WaitingForWifi, manager.downloadState.value)
+        verify(exactly = 0) { client.newCall(any()) }
     }
 
     private fun fakeClient(response: Response): OkHttpClient {

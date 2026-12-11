@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Agriculture
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -68,6 +70,7 @@ import com.krishinirnay.core.data.model.MarketMatchLevel
 import com.krishinirnay.core.data.model.MarketTrend
 import com.krishinirnay.core.data.model.RiskLevel
 import com.krishinirnay.core.data.model.matchLevel
+import com.krishinirnay.core.designsystem.components.EqualGrid
 import com.krishinirnay.core.designsystem.components.GaugeFormat
 import com.krishinirnay.core.designsystem.components.HeroCard
 import com.krishinirnay.core.designsystem.components.KnButton
@@ -81,12 +84,16 @@ import com.krishinirnay.core.designsystem.components.RiskBadge
 import com.krishinirnay.core.designsystem.components.RiskBadgeSize
 import com.krishinirnay.core.designsystem.components.SectionHeader
 import com.krishinirnay.core.designsystem.components.StatusBadge
+import com.krishinirnay.core.designsystem.components.largeFont
 import com.krishinirnay.core.designsystem.motion.enterStagger
 import com.krishinirnay.core.designsystem.motion.pressClickable
 import com.krishinirnay.core.designsystem.motion.pulse
 import com.krishinirnay.core.designsystem.strings.AppStrings
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
+import com.krishinirnay.core.designsystem.strings.acresText
+import com.krishinirnay.core.designsystem.strings.cropName
 import com.krishinirnay.core.designsystem.strings.diseaseName
+import com.krishinirnay.core.designsystem.strings.helplineTitle
 import com.krishinirnay.core.designsystem.strings.marketSummary
 import com.krishinirnay.core.designsystem.strings.nameFor
 import com.krishinirnay.core.designsystem.strings.pestName
@@ -96,6 +103,7 @@ import com.krishinirnay.core.explain.DecisionExplainer
 import com.krishinirnay.feature.feedback.FeedbackViewModel
 import com.krishinirnay.feature.field.CardHead
 import com.krishinirnay.feature.field.FieldCareCards
+import com.krishinirnay.feature.followup.FollowUpCard
 import com.krishinirnay.feature.howitworks.HowItWorksDialog
 import com.krishinirnay.feature.server.ServerBanner
 import kotlin.math.roundToInt
@@ -242,6 +250,8 @@ private fun DashboardContent(
                 )
             }
 
+            item(key = "followup") { FollowUpCard() }
+
             item(key = "care") {
                 FieldCareCards(onOpenFarmSetup = onNavigateToFarmSetup, onOpenCalibration = onNavigateToCalibration)
             }
@@ -267,33 +277,47 @@ private fun DashboardContent(
             item(key = "qa") {
                 Column(modifier = Modifier.enterStagger(4), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(strings.dashboardQuickAccess)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        QuickActionTile(Icons.Rounded.CameraAlt, strings.dashboardQaDisease, onNavigateToCropHealth, Modifier.weight(1f))
-                        QuickActionTile(Icons.Rounded.BugReport, strings.dashboardQaPests, onNavigateToPestDetection, Modifier.weight(1f), tint = KrishiTheme.colors.riskHigh)
-                        QuickActionTile(Icons.Rounded.Cloud, strings.navWeather, onNavigateToWeather, Modifier.weight(1f), tint = KrishiTheme.colors.info)
-                        QuickActionTile(Icons.Rounded.AccountBalance, strings.dashboardQaSchemes, onNavigateToSchemes, Modifier.weight(1f), tint = KrishiTheme.colors.accent)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        QuickActionTile(Icons.Rounded.CurrencyRupee, strings.dashboardQaMarket, onViewMoreMarkets, Modifier.weight(1f), tint = KrishiTheme.colors.accent)
-                        QuickActionTile(Icons.Rounded.Spa, strings.dashboardQaAdvisory, onNavigateToAdvisory, Modifier.weight(1f))
-                        QuickActionTile(Icons.Rounded.AutoAwesome, strings.dashboardQaAssistant, onNavigateToChatbot, Modifier.weight(1f), tint = KrishiTheme.colors.secondary)
-                        QuickActionTile(Icons.Rounded.Agriculture, strings.dashboardQaFarmSetup, onNavigateToFarmSetup, Modifier.weight(1f), tint = KrishiTheme.colors.riskUnknown)
-                    }
+                    val c = KrishiTheme.colors
+                    EqualGrid(
+                        listOf(
+                            { QuickActionTile(Icons.Rounded.CameraAlt, strings.dashboardQaDisease, onNavigateToCropHealth, it) },
+                            { QuickActionTile(Icons.Rounded.BugReport, strings.dashboardQaPests, onNavigateToPestDetection, it, tint = c.riskHigh) },
+                            { QuickActionTile(Icons.Rounded.Cloud, strings.navWeather, onNavigateToWeather, it, tint = c.info) },
+                            { QuickActionTile(Icons.Rounded.AccountBalance, strings.dashboardQaSchemes, onNavigateToSchemes, it, tint = c.accent) },
+                            { QuickActionTile(Icons.Rounded.CurrencyRupee, strings.dashboardQaMarket, onViewMoreMarkets, it, tint = c.accent) },
+                            { QuickActionTile(Icons.Rounded.Spa, strings.dashboardQaAdvisory, onNavigateToAdvisory, it) },
+                            { QuickActionTile(Icons.Rounded.AutoAwesome, strings.dashboardQaAssistant, onNavigateToChatbot, it, tint = c.secondary) },
+                            { QuickActionTile(Icons.Rounded.Agriculture, strings.dashboardQaFarmSetup, onNavigateToFarmSetup, it, tint = c.riskUnknown) },
+                        ),
+                        columns = 4,
+                    )
                     KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIrrigation) {
-                        Text(strings.irrigationDashboardCard, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.size(12.dp))
+                            Text(strings.irrigationDashboardCard, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                     KnCard(modifier = Modifier.fillMaxWidth(), onClick = onNavigateToIvrDemo) {
-                        Text("Farmer Voice Helpline (IVR DEMO)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Call, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.size(12.dp))
+                            Text(strings.helplineTitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }
 
             item(key = "subrisks") {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().enterStagger(5)) {
-                    SubRiskCard(Icons.Rounded.WaterDrop, KrishiTheme.colors.info, KrishiTheme.colors.infoContainer, strings.dashboardWaterStress, uiState.waterStressRisk, Modifier.weight(1f))
-                    SubRiskCard(Icons.Rounded.Thermostat, KrishiTheme.colors.accent, KrishiTheme.colors.accentContainer, strings.dashboardHeat, uiState.heatRisk, Modifier.weight(1f))
-                    SubRiskCard(Icons.Rounded.Grass, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, strings.dashboardCropHealth, uiState.cropHealthRisk, Modifier.weight(1f))
-                }
+                val c = KrishiTheme.colors
+                EqualGrid(
+                    listOf(
+                        { SubRiskCard(Icons.Rounded.WaterDrop, c.info, c.infoContainer, strings.dashboardWaterStress, uiState.waterStressRisk, it) },
+                        { SubRiskCard(Icons.Rounded.Thermostat, c.accent, c.accentContainer, strings.dashboardHeat, uiState.heatRisk, it) },
+                        { SubRiskCard(Icons.Rounded.Grass, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, strings.dashboardCropHealth, uiState.cropHealthRisk, it) },
+                    ),
+                    columns = 3, modifier = Modifier.enterStagger(5), largeColumns = 1, gap = 12.dp,
+                )
             }
 
             uiState.weather?.let { weather ->
@@ -382,13 +406,13 @@ private fun DecisionHero(
     val decision = explanation.first()
     val reasons = explanation.drop(1)
     val speak = LocalSpeaker.current
-    val crop = uiState.profile?.primaryCrop
+    val crop = strings.cropName(uiState.profile?.primaryCrop)
     HeroCard(modifier = modifier.pressClickable(onClick = onOpenInsights)) {
         Text(
             text = listOfNotNull(strings.dashboardTodaysDecision, crop).joinToString(" · ").uppercase(),
             style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.85f),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.size(6.dp))
@@ -426,7 +450,7 @@ private fun DecisionHero(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = c.onLime,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -470,7 +494,7 @@ private fun HeroPillButton(icon: ImageVector, label: String, container: Color, c
     ) {
         Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -485,17 +509,21 @@ private fun SensorGaugesCard(uiState: DashboardUiState, strings: AppStrings, onO
     val humidity = uiState.humidityPct
     KnCard(modifier = modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(strings.dashboardLiveSensors, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(strings.dashboardLiveSensors, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.size(8.dp))
             Spacer(Modifier.weight(1f))
-            StatusBadge(uiState.dataSourceStatus, Modifier.weight(1f, fill = false))
+            if (!largeFont) StatusBadge(uiState.dataSourceStatus)
         }
+        if (largeFont) StatusBadge(uiState.dataSourceStatus)
         Spacer(Modifier.size(14.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RingGauge(GaugeFormat.fraction(soil, 100f), GaugeFormat.percent(soil), strings.soilMoisture, riskColor(uiState.waterStressRisk), Modifier.weight(1f))
-            RingGauge(GaugeFormat.fraction(temp, 50f), temp?.let { "${it.roundToInt()}°" } ?: "—", strings.temperature, riskColor(uiState.heatRisk), Modifier.weight(1f))
-            RingGauge(GaugeFormat.fraction(humidity, 100f), GaugeFormat.percent(humidity), strings.humidity, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-        }
+        EqualGrid(
+            listOf(
+                { RingGauge(GaugeFormat.fraction(soil, 100f), GaugeFormat.percent(soil), strings.soilMoisture, riskColor(uiState.waterStressRisk), it) },
+                { RingGauge(GaugeFormat.fraction(temp, 50f), temp?.let { t -> "${t.roundToInt()}°" } ?: "—", strings.temperature, riskColor(uiState.heatRisk), it) },
+                { RingGauge(GaugeFormat.fraction(humidity, 100f), GaugeFormat.percent(humidity), strings.humidity, MaterialTheme.colorScheme.primary, it) },
+            ),
+            columns = 3,
+        )
     }
 }
 
@@ -696,7 +724,7 @@ private fun HomeGreetingHeader(uiState: DashboardUiState, strings: AppStrings, m
             if (profile != null && profile.primaryCrop != null) {
                 Spacer(Modifier.size(6.dp))
                 Text(
-                    text = "${profile.primaryCrop} • ${formatAcres(profile.farmSizeAcres)} acres • ${irrigationLabel(profile.irrigationMethod)}",
+                    text = listOfNotNull(strings.cropName(profile.primaryCrop), strings.acresText(formatAcres(profile.farmSizeAcres)), strings.nameFor(profile.irrigationMethod)).joinToString(" • "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -732,14 +760,6 @@ private fun greetingTemplateFor(strings: AppStrings): String {
 /** Drops a trailing ".0" for whole-number acreage (e.g. 2f -> "2" not "2.0") — same convention as ProfileScreen. */
 private fun formatAcres(acres: Float): String =
     if (acres == acres.toInt().toFloat()) acres.toInt().toString() else acres.toString()
-
-private fun irrigationLabel(method: com.krishinirnay.core.data.model.IrrigationMethod): String = when (method) {
-    com.krishinirnay.core.data.model.IrrigationMethod.RAIN_FED -> "Rain-fed"
-    com.krishinirnay.core.data.model.IrrigationMethod.IRRIGATED -> "Irrigated"
-    com.krishinirnay.core.data.model.IrrigationMethod.DRIP -> "Drip"
-    com.krishinirnay.core.data.model.IrrigationMethod.SPRINKLER -> "Sprinkler"
-    com.krishinirnay.core.data.model.IrrigationMethod.OTHER -> "Other"
-}
 
 /**
  * "Did you follow this recommendation?" -> "What happened?" -> stored via
@@ -789,9 +809,11 @@ private fun FeedbackChip(label: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
             .pressClickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 

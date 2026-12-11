@@ -133,7 +133,7 @@ private fun MetricChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .pressClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 2)
     }
 }
 

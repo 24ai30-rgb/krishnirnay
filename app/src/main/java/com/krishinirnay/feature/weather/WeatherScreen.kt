@@ -111,7 +111,7 @@ fun WeatherScreen(
             ) {
                 item(key = "loc") {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.enterStagger(0)) {
-                        Text(weather.locationLabel, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(weather.locationLabel, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         StatusBadge(status = weather.status)
                     }
                 }
@@ -181,7 +181,7 @@ private fun WeatherTabs(selected: Int, labels: List<String>, onSelect: (Int) -> 
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -251,7 +251,7 @@ private fun WeatherStat(icon: ImageVector, label: String, value: String, modifie
     ) {
         Icon(icon, contentDescription = null, tint = KrishiTheme.colors.lime, modifier = Modifier.size(20.dp))
         Spacer(Modifier.size(6.dp))
-        Text(value, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(value, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, textAlign = TextAlign.Center)
     }
 }
@@ -299,7 +299,7 @@ private fun FarmingTipsCard(insights: List<String>, strings: AppStrings) {
 private fun DayForecastRow(day: com.krishinirnay.core.data.model.DayForecast, index: Int) {
     KnCard(modifier = Modifier.enterStagger(index), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(day.dayLabel, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(day.dayLabel, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Icon(iconFor(day.condition), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(12.dp))
             Text(

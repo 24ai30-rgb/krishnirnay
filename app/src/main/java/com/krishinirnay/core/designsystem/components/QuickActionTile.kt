@@ -44,7 +44,7 @@ fun QuickActionTile(
         ) { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp)) }
         Text(
             label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
     }
 }

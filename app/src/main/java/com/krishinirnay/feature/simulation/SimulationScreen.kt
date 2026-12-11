@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SensorsOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import com.krishinirnay.core.designsystem.components.SectionHeader
 import com.krishinirnay.core.designsystem.strings.LocalAppStrings
 import com.krishinirnay.core.designsystem.strings.demoFaultLabel
 import com.krishinirnay.core.designsystem.strings.demoFaultsTitle
+import com.krishinirnay.core.designsystem.strings.tr
 import com.krishinirnay.core.mock.SensorScenario
 import com.krishinirnay.core.sensor.SensorFault
 
@@ -125,6 +127,14 @@ fun SimulationScreen(
                 ) {
                     Text(strings.simulationReconnect)
                 }
+            }
+
+            item {
+                KnButton(
+                    strings.tr("3 days later: \"Did it work?\"", "3 दिन बाद: \"क्या फायदा हुआ?\"", "3 दिवसांनंतर: \"फायदा झाला का?\""),
+                    viewModel::threeDaysLater, Modifier.fillMaxWidth(), KnButtonStyle.Secondary,
+                    enabled = uiState.isMockModeActive, icon = Icons.Rounded.Schedule,
+                )
             }
 
             item { SectionHeader(strings.demoFaultsTitle) }

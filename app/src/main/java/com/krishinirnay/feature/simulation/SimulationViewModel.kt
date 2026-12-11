@@ -6,6 +6,7 @@ import com.krishinirnay.core.data.model.AppMode
 import com.krishinirnay.core.data.repository.FieldStateRepository
 import com.krishinirnay.core.data.repository.MockControls
 import com.krishinirnay.core.data.repository.SettingsRepository
+import com.krishinirnay.core.followup.FollowUpRepository
 import com.krishinirnay.core.mock.SensorScenario
 import com.krishinirnay.core.sensor.SensorFault
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class SimulationUiState(
     val isMockModeActive: Boolean = false,
@@ -29,6 +31,7 @@ data class SimulationUiState(
 class SimulationViewModel @Inject constructor(
     private val fieldStateRepository: FieldStateRepository,
     settingsRepository: SettingsRepository,
+    private val followUps: FollowUpRepository,
 ) : ViewModel() {
 
     private val mockControls: MockControls? = fieldStateRepository as? MockControls
@@ -43,6 +46,10 @@ class SimulationViewModel @Inject constructor(
 
     fun breakSensor(fault: SensorFault) {
         mockControls?.simulateSensorFault(fault)
+    }
+
+    fun threeDaysLater() {
+        viewModelScope.launch { followUps.threeDaysLater() }
     }
 
     fun triggerIrrigation() {

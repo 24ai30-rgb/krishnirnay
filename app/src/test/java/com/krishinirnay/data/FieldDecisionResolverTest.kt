@@ -160,6 +160,14 @@ class FieldDecisionResolverTest {
     }
 
     @Test
+    fun `a photo older than a week no longer decides today's advice`() {
+        val today = sensors().copy(timestamp = Instant.EPOCH.plus(8, java.time.temporal.ChronoUnit.DAYS))
+        val output = resolver(profile(state = "Kerala", crop = "Coconut", stage = "Flowering"), weather(rainChancePct = 0))
+            .evaluate(today, null, null, pest(RiskLevel.HIGH), true)
+        assertEquals(RiskLevel.UNKNOWN, output.pestRisk)
+    }
+
+    @Test
     fun `unavailable weather never invents a rain outlook`() {
         val disease = com.krishinirnay.core.data.model.DiseaseResult(
             label = "x", displayName = "X", confidence = 0.5f, riskLevel = RiskLevel.MEDIUM,

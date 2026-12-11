@@ -54,6 +54,8 @@ private data class CachedFeedbackEntryDto(
     val result: String?,
     val notes: String?,
     val auditEventId: String? = null,
+    val decisionId: String? = null,
+    val demo: Boolean = false,
 )
 
 private fun FeedbackEntry.toDto() = CachedFeedbackEntryDto(
@@ -66,6 +68,8 @@ private fun FeedbackEntry.toDto() = CachedFeedbackEntryDto(
     result = result?.name,
     notes = notes,
     auditEventId = auditEventId,
+    decisionId = decisionId,
+    demo = demo,
 )
 
 private fun CachedFeedbackEntryDto.toDomain() = FeedbackEntry(
@@ -78,4 +82,6 @@ private fun CachedFeedbackEntryDto.toDomain() = FeedbackEntry(
     result = result?.let { runCatching { FeedbackResult.valueOf(it) }.getOrNull() },
     notes = notes,
     auditEventId = auditEventId,
+    decisionId = decisionId,
+    demo = demo,
 )
